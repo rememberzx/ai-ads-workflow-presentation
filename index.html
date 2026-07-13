@@ -1,0 +1,4869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI广告工作流实战：从一句话取数到自动托管增长</title>
+  <link rel="icon" type="image/png" href="ai_ads_assets/datawake_logo.png">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #050b14 0%, #0c152b 50%, #0a1124 100%);
+      --card-bg: rgba(13, 27, 56, 0.7);
+      --card-border: rgba(0, 229, 255, 0.15);
+      --card-border-hover: rgba(0, 229, 255, 0.4);
+      --text-primary: #ffffff;
+      --text-secondary: #a0aec0;
+      --accent-cyan: #00e5ff;
+      --accent-indigo: #6366f1;
+      --accent-green: #10b981;
+      --accent-orange: #f59e0b;
+      --accent-red: #ef4444;
+      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Presentation Container */
+    .presentation-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1920px;
+      max-height: 1080px;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Slides Wrapper */
+    .slides-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Individual Slide */
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, transform 0.5s ease, visibility 0.5s;
+      transform: scale(0.98) translateX(20px);
+      padding: 3.5rem 5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1) translateX(0);
+      z-index: 10;
+    }
+
+    .slide.prev {
+      transform: scale(0.98) translateX(-20px);
+    }
+
+    /* Deck-level product signature: present on content slides, outside the content grid. */
+    .slide:not(#slide-1)::after {
+      content: '';
+      position: absolute;
+      top: 1.35rem;
+      right: 2.25rem;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: url('ai_ads_assets/datawake_logo.png') center / cover no-repeat;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 229, 255, 0.12);
+      opacity: 0.62;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Header */
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 1rem;
+    }
+
+    .slide-title-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .slide-badge {
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+      color: #050b14;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .slide-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(to right, #ffffff, #e2e8f0, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .topic-tag {
+      font-size: 0.9rem;
+      color: var(--accent-cyan);
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Content Area */
+    .slide-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 3rem;
+      align-items: center;
+      min-height: 0; /* Important for flex child sizing */
+    }
+
+    .slide-body.full-width {
+      grid-template-columns: 1fr;
+    }
+
+    /* Left Side Elements (Text Content) */
+    .text-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .main-bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .bullet-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      font-size: 1.15rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .bullet-item strong {
+      color: var(--text-primary);
+      font-size: 1.25rem;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+
+    .bullet-icon {
+      margin-top: 0.25rem;
+      flex-shrink: 0;
+      width: 1.25rem;
+      height: 1.25rem;
+      color: var(--accent-cyan);
+    }
+
+    /* Right Side Elements (Visuals / Charts) */
+    .visual-content {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: rgba(10, 20, 42, 0.4);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .visual-content::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(0, 229, 255, 0.03) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* Footer */
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 1rem;
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 0.85rem;
+    }
+
+    .brand-site-link {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .brand-site-link:hover {
+      color: #ffffff;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* Navigation Panel & Floating UI */
+    .controls-overlay {
+      position: absolute;
+      bottom: 2rem;
+      right: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      z-index: 100;
+      background: rgba(13, 27, 56, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 0.5rem 1rem;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      width: 2.2rem;
+      height: 2.2rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.1);
+      color: var(--accent-cyan);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .progress-indicator {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-width: 3.5rem;
+      text-align: center;
+    }
+
+    .dropdown-select {
+      background: #0d1b38;
+      color: var(--text-primary);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      outline: none;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* Speaker Notes Box Drawer */
+    .notes-drawer {
+      position: fixed;
+      right: -400px;
+      top: 0;
+      width: 400px;
+      height: 100vh;
+      background: #070d1e;
+      border-left: 1px solid var(--card-border);
+      z-index: 1000;
+      transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+    }
+
+    .notes-drawer.open {
+      right: 0;
+    }
+
+    .notes-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .notes-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .close-notes-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .notes-content {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+
+    .notes-content p {
+      margin-bottom: 1rem;
+    }
+
+    .notes-content strong {
+      color: var(--text-primary);
+    }
+
+    .notes-toggle-trigger {
+      position: absolute;
+      bottom: 2rem;
+      left: 2rem;
+      z-index: 100;
+      background: rgba(13, 27, 56, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 0.5rem 1.2rem;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      transition: all 0.2s;
+    }
+
+    .notes-toggle-trigger:hover {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+    }
+
+    /* ----------------------------------------------------
+       SPECIFIC PAGE COMPONENT STYLES
+       ---------------------------------------------------- */
+    
+    /* Cover Page (Slide 1) */
+    .cover-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      height: 100%;
+    }
+
+    .cover-brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .cover-brand-lockup img {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      object-fit: cover;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 10px 28px rgba(0, 229, 255, 0.18);
+    }
+
+    .cover-brand-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.18rem;
+    }
+
+    .cover-brand-copy strong {
+      font-size: 1.05rem;
+      letter-spacing: 0.08em;
+    }
+
+    .cover-brand-copy span {
+      color: var(--accent-cyan);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .cover-title {
+      font-size: 4rem;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 10px 30px rgba(0, 229, 255, 0.1);
+    }
+
+    .cover-subtitle {
+      font-size: 1.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 2rem;
+      letter-spacing: 4px;
+    }
+
+    .cover-accent-line {
+      width: 100px;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-indigo), var(--accent-cyan));
+      margin-bottom: 2rem;
+      border-radius: 2px;
+    }
+
+    .cover-desc {
+      font-size: 1.2rem;
+      color: var(--accent-cyan);
+      max-width: 600px;
+      line-height: 1.6;
+      background: rgba(0, 229, 255, 0.05);
+      padding: 0.75rem 2rem;
+      border-radius: 30px;
+      border: 1px solid rgba(0, 229, 255, 0.15);
+    }
+
+    /* Formula & Pipeline (Slide 2) */
+    .formula-box {
+      background: rgba(0, 229, 255, 0.03);
+      border: 1px dashed rgba(0, 229, 255, 0.3);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .formula-text {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .formula-highlight {
+      color: var(--accent-cyan);
+      text-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+    }
+
+    /* Merged problem-to-solution overview */
+    .merged-flow-slide .text-content {
+      gap: 0.9rem;
+    }
+
+    .merged-flow-slide .formula-box {
+      margin-bottom: 0.2rem;
+      padding: 1.1rem;
+    }
+
+    .merged-flow-slide .formula-text {
+      font-size: 1.45rem;
+    }
+
+    .merged-flow-slide .main-bullet-list {
+      gap: 0.75rem;
+    }
+
+    .merged-flow-slide .bullet-item {
+      gap: 0.75rem;
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+
+    .merged-flow-slide .bullet-item strong {
+      display: inline;
+      margin-right: 0.35rem;
+      font-size: 1.08rem;
+    }
+
+    .merged-thesis {
+      padding: 0.85rem 1rem;
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 0 8px 8px 0;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.1), rgba(99, 102, 241, 0.04));
+      color: var(--text-primary);
+      font-size: 1.08rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    /* Fatigue Circle (Slide 3) */
+    .fatigue-circle-container {
+      position: relative;
+      width: 320px;
+      height: 320px;
+    }
+
+    .fatigue-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 110px;
+      height: 110px;
+      background: radial-gradient(circle, #2d0b1e 0%, #150611 100%);
+      border: 2px solid var(--accent-red);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--accent-red);
+      font-weight: 700;
+      font-size: 1.1rem;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+      z-index: 2;
+    }
+
+    .fatigue-node {
+      position: absolute;
+      width: 75px;
+      height: 75px;
+      background: rgba(13, 27, 56, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-secondary);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      padding: 5px;
+    }
+
+    .fatigue-node span {
+      color: var(--text-primary);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    /* Ladder Step (Slide 4) */
+    .ladder-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      width: 100%;
+    }
+
+    .ladder-step {
+      display: flex;
+      align-items: center;
+      background: rgba(13, 27, 56, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 0.75rem 1.25rem;
+      transition: all 0.3s;
+    }
+
+    .ladder-step.highlight {
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
+      border-color: var(--accent-cyan);
+    }
+
+    .step-number {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      width: 2.5rem;
+    }
+
+    .step-label {
+      font-weight: 700;
+      font-size: 1.1rem;
+      width: 7.5rem;
+      color: var(--text-primary);
+    }
+
+    .step-arrow {
+      color: var(--text-secondary);
+      margin: 0 0.75rem;
+      font-size: 0.9rem;
+    }
+
+    .step-desc {
+      flex: 1;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    /* Chat & Table UI (Slide 5) */
+    .chat-mock {
+      background: #080f1e;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: #0d172e;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      overflow-y: auto;
+      font-size: 0.9rem;
+    }
+
+    .message {
+      max-width: 85%;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      line-height: 1.4;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: var(--accent-indigo);
+      color: #ffffff;
+      border-bottom-right-radius: 2px;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: #0d1b38;
+      border: 1px solid rgba(0, 229, 255, 0.15);
+      border-bottom-left-radius: 2px;
+      width: 100%;
+      max-width: 95%;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .data-table th, .data-table td {
+      padding: 0.4rem 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table th {
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .badge-status {
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .badge-status.red {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--accent-red);
+    }
+
+    /* Quadrant Grid (Slide 6) */
+    .quadrant-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 1rem;
+      width: 100%;
+      height: 100%;
+    }
+
+    .quadrant-card {
+      background: rgba(13, 27, 56, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .quadrant-card.active-cyan { border-color: var(--accent-cyan); }
+    .quadrant-card.active-indigo { border-color: var(--accent-indigo); }
+    .quadrant-card.active-green { border-color: var(--accent-green); }
+    .quadrant-card.active-orange { border-color: var(--accent-orange); }
+
+    .quadrant-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .quadrant-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Action Checklist & Dialog (Slide 7 & 17) */
+    .checklist-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      width: 100%;
+    }
+
+    .checklist-item {
+      background: rgba(13, 27, 56, 0.6);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .checklist-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .check-box {
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--accent-cyan);
+      border-radius: 3px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--accent-cyan);
+      font-size: 0.7rem;
+    }
+
+    .checklist-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .checklist-meta {
+      font-size: 0.8rem;
+      color: var(--accent-orange);
+    }
+
+    .approve-btn-container {
+      margin-top: 1.25rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .approve-btn {
+      background: linear-gradient(135deg, var(--accent-green), #059669);
+      color: #ffffff;
+      border: none;
+      padding: 0.6rem 1.5rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Pipeline Step Diagram (Slide 8 & 12) */
+    .pipeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    .pipeline-node {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: rgba(13, 27, 56, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      position: relative;
+    }
+
+    .pipeline-node::after {
+      content: '↓';
+      position: absolute;
+      bottom: -15px;
+      left: 2rem;
+      color: var(--accent-cyan);
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+
+    .pipeline-node:last-child::after {
+      display: none;
+    }
+
+    .pipeline-icon-box {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 6px;
+      background: rgba(0, 229, 255, 0.1);
+      color: var(--accent-cyan);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .pipeline-info {
+      flex: 1;
+    }
+
+    .pipeline-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .pipeline-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .demo-usecase-card {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.1), rgba(99, 102, 241, 0.06));
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 1.1rem 1.2rem;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    .demo-kicker {
+      color: var(--accent-cyan);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+    }
+
+    .demo-usecase-title {
+      font-size: 1.28rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.7rem;
+    }
+
+    .demo-prompt {
+      font-size: 0.96rem;
+      line-height: 1.55;
+      color: #dbeafe;
+      background: rgba(3, 7, 18, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+    }
+
+    .demo-output-list {
+      list-style: none;
+      display: grid;
+      gap: 0.8rem;
+      margin-top: 0.2rem;
+    }
+
+    .demo-output-list li {
+      display: grid;
+      grid-template-columns: 1.8rem 1fr;
+      gap: 0.7rem;
+      align-items: flex-start;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    .demo-output-list .demo-output-index {
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      color: var(--accent-cyan);
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .demo-output-list strong {
+      color: var(--text-primary);
+      display: block;
+      font-size: 1.03rem;
+      margin-bottom: 0.12rem;
+    }
+
+    /* Comparison Table (Slide 9) */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .compare-table th, .compare-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      text-align: left;
+    }
+
+    .compare-table th {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      background: rgba(13, 27, 56, 0.4);
+    }
+
+    .compare-table td:first-child {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Meta Assets & Mock Video (Slide 10) */
+    .video-mock {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: #080f1e;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .video-screen {
+      flex: 1;
+      background: #030712;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .video-overlay-text {
+      position: absolute;
+      bottom: 1rem;
+      left: 1rem;
+      right: 1rem;
+      background: rgba(0,0,0,0.6);
+      padding: 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+
+    .video-play-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      color: #000000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .script-timeline {
+      padding: 0.75rem;
+      background: #0d172e;
+      display: flex;
+      gap: 5px;
+    }
+
+    .timeline-segment {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+    }
+
+    .timeline-segment.active {
+      background: var(--accent-cyan);
+    }
+
+    /* Report Card (Slide 11) */
+    .report-mock {
+      background: #0a1128;
+      border: 1px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 1.25rem;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .report-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 0.5rem;
+    }
+
+    .report-metric-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .report-metric-card {
+      background: rgba(13, 27, 56, 0.5);
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .report-metric-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    /* Real Meta creative research case */
+    .meta-case-body {
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 1.75rem;
+      align-items: stretch;
+    }
+
+    .case-visual-panel {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      padding: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      background: rgba(10, 20, 42, 0.55);
+      overflow: hidden;
+    }
+
+    .case-image-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      border-radius: 11px;
+      background: #030712;
+    }
+
+    .case-image-wrap img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    .case-image-badge {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.75rem;
+      padding: 0.45rem 0.7rem;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 999px;
+      background: rgba(3, 7, 18, 0.86);
+      color: var(--accent-cyan);
+      font-size: 0.78rem;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+    }
+
+    .case-sample-caption {
+      padding: 0.7rem 0.8rem;
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 0 7px 7px 0;
+      background: rgba(0, 229, 255, 0.05);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .case-sample-caption strong {
+      display: block;
+      margin-bottom: 0.15rem;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+    }
+
+    .case-story {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .case-metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+
+    .case-metric {
+      padding: 0.7rem 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 9px;
+      background: rgba(13, 27, 56, 0.55);
+    }
+
+    .case-metric strong {
+      display: block;
+      color: var(--accent-cyan);
+      font-size: 1.35rem;
+      line-height: 1.1;
+    }
+
+    .case-metric span {
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+    }
+
+    .case-output-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      padding: 0.65rem 0.75rem;
+      border: 1px dashed rgba(0, 229, 255, 0.25);
+      border-radius: 9px;
+      background: rgba(0, 229, 255, 0.03);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .case-output-flow b {
+      color: var(--accent-cyan);
+      font-weight: 500;
+    }
+
+    .case-insight-card {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 6.8rem 1fr;
+      gap: 0.75rem;
+      align-items: start;
+      padding: 0.75rem 0.85rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 9px;
+      background: rgba(13, 27, 56, 0.45);
+    }
+
+    .case-insight-title {
+      color: var(--text-primary);
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .case-insight-title span {
+      display: block;
+      margin-bottom: 0.2rem;
+      color: var(--accent-cyan);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .case-insight-copy {
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .case-report-link {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    /* AI capability inflection slide */
+    .inflection-body {
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 2rem;
+      align-items: stretch;
+    }
+
+    .revenue-chart-card {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 1.1rem 1.2rem 0.9rem;
+      border: 1px solid rgba(0, 229, 255, 0.14);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(13, 27, 56, 0.66), rgba(8, 15, 30, 0.86));
+    }
+
+    .revenue-chart-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .revenue-chart-title {
+      color: var(--text-primary);
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .revenue-chart-subtitle {
+      margin-top: 0.15rem;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+    }
+
+    .revenue-growth-badge {
+      padding: 0.45rem 0.7rem;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--accent-green);
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .revenue-chart {
+      width: 100%;
+      flex: 1;
+      min-height: 280px;
+    }
+
+    .code-proof {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      margin-top: 0.35rem;
+      padding: 0.65rem 0.75rem;
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 0 7px 7px 0;
+      background: rgba(0, 229, 255, 0.05);
+      color: var(--text-secondary);
+      font-size: 0.83rem;
+      line-height: 1.4;
+    }
+
+    .code-proof strong {
+      color: var(--text-primary);
+    }
+
+    .inflection-story {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .inflection-card {
+      flex: 1;
+      padding: 0.9rem 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      background: rgba(13, 27, 56, 0.5);
+    }
+
+    .inflection-card-number {
+      display: inline-flex;
+      width: 1.65rem;
+      height: 1.65rem;
+      align-items: center;
+      justify-content: center;
+      margin-right: 0.55rem;
+      border-radius: 6px;
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--accent-cyan);
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+
+    .inflection-card-title {
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .inflection-card p {
+      margin: 0.55rem 0 0;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .inflection-thesis {
+      padding: 0.85rem 1rem;
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.12), rgba(0, 229, 255, 0.05));
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    /* Material intelligence: thesis + two library applications */
+    .material-thesis-body {
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 2rem;
+      align-items: stretch;
+    }
+
+    .material-thesis-copy {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .material-big-quote {
+      padding: 1.05rem 1.1rem;
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 0 10px 10px 0;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.1), rgba(99, 102, 241, 0.04));
+      color: var(--text-primary);
+      font-size: 1.35rem;
+      font-weight: 850;
+      line-height: 1.5;
+    }
+
+    .material-observation {
+      flex: 1;
+      padding: 0.85rem 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 9px;
+      background: rgba(13, 27, 56, 0.48);
+    }
+
+    .material-observation strong {
+      display: block;
+      margin-bottom: 0.3rem;
+      color: var(--text-primary);
+      font-size: 1rem;
+    }
+
+    .material-observation p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .asset-library-map {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 0.65rem;
+      padding: 1rem;
+      border: 1px solid rgba(0, 229, 255, 0.1);
+      border-radius: 14px;
+      background: rgba(10, 20, 42, 0.55);
+    }
+
+    .asset-source-row,
+    .asset-output-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+    }
+
+    .asset-source-pill {
+      padding: 0.65rem 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+      background: rgba(13, 27, 56, 0.55);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .asset-map-arrow {
+      color: var(--accent-cyan);
+      font-size: 1.25rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .asset-library-core {
+      padding: 1rem 1.1rem;
+      border: 1px solid rgba(0, 229, 255, 0.32);
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.11), rgba(99, 102, 241, 0.1));
+      text-align: center;
+    }
+
+    .asset-library-core strong {
+      display: block;
+      color: var(--text-primary);
+      font-size: 1.25rem;
+    }
+
+    .asset-library-core span {
+      display: block;
+      margin-top: 0.35rem;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .asset-output-row {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .asset-output-card {
+      padding: 0.85rem 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 9px;
+      background: rgba(13, 27, 56, 0.55);
+    }
+
+    .asset-output-card strong {
+      display: block;
+      margin-bottom: 0.25rem;
+      color: var(--accent-cyan);
+      font-size: 0.98rem;
+    }
+
+    .asset-output-card span {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .variant-card-span-stub-here-for-matching {
+      display: block;
+    }
+
+    /* Original Slide 11 CSS */
+    .dual-use-body {
+      grid-template-columns: 1fr 1fr;
+      gap: 1.4rem;
+      align-items: stretch;
+    }
+
+    .library-use-card {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 13px;
+      background: rgba(10, 20, 42, 0.58);
+      overflow: hidden;
+    }
+
+    .library-use-label {
+      color: var(--accent-cyan);
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .library-use-title {
+      color: var(--text-primary);
+      font-size: 1.18rem;
+      font-weight: 850;
+    }
+
+    .library-use-copy {
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      line-height: 1.48;
+    }
+
+    .library-contact-sheet {
+      width: 100%;
+      flex: 1;
+      min-height: 190px;
+      border-radius: 8px;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .library-mini-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.25rem;
+      padding: 0.55rem 0.6rem;
+      border-radius: 7px;
+      background: rgba(0, 229, 255, 0.04);
+      color: var(--text-primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .library-mini-flow b {
+      color: var(--accent-cyan);
+    }
+
+    .reference-seed {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 0.65rem;
+      align-items: stretch;
+      padding: 0.65rem;
+      border: 1px dashed rgba(0, 229, 255, 0.26);
+      border-radius: 9px;
+      background: rgba(0, 229, 255, 0.03);
+    }
+
+    .reference-seed img {
+      width: 100%;
+      height: 112px;
+      border-radius: 7px;
+      object-fit: cover;
+    }
+
+    .reference-seed-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.35rem;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .reference-seed-copy strong {
+      color: var(--text-primary);
+      font-size: 0.92rem;
+    }
+
+    .reference-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .reference-tags span {
+      padding: 0.25rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.12);
+      color: #c7d2fe;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .variant-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+    }
+
+    .variant-card {
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0.6rem;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+      background: linear-gradient(160deg, rgba(99, 102, 241, 0.2), rgba(13, 27, 56, 0.72));
+    }
+
+    .variant-card strong {
+      color: var(--text-primary);
+      font-size: 0.82rem;
+    }
+
+    .variant-card span {
+      margin-top: 0.15rem;
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+    }
+
+    .ab-page-mock {
+      flex: 1;
+      background: #080f1e;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      height: 90%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ab-page-mock.b-ver {
+      border-color: var(--accent-cyan);
+    }
+
+    .ab-page-header {
+      background: #0d172e;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ab-page-body {
+      flex: 1;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .mock-image-placeholder {
+      height: 80px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .mock-text-line {
+      height: 8px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 4px;
+      width: 100%;
+    }
+
+    .mock-text-line.short {
+      width: 60%;
+    }
+
+    .ab-badge {
+      font-size: 0.7rem;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    /* Self Evolution Circle (Slide 14) */
+    .evolution-loop {
+      position: relative;
+      width: 300px;
+      height: 300px;
+    }
+
+    .evolution-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 2;
+    }
+
+    .evolution-center-val {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+
+    /* Pyramid (Slide 15) */
+    .pyramid-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      width: 100%;
+      align-items: center;
+    }
+
+    .pyramid-layer {
+      height: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 700;
+      color: #050b14;
+      border-radius: 4px;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    /* Hub and Spoke (Slide 16) */
+    .hub-container {
+      position: relative;
+      width: 320px;
+      height: 320px;
+    }
+
+    .hub-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100px;
+      height: 100px;
+      background: radial-gradient(circle, var(--accent-indigo) 0%, #0d172e 100%);
+      border: 2px solid var(--accent-cyan);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 0.3rem;
+      font-weight: 800;
+      color: #ffffff;
+      font-size: 1.1rem;
+      box-shadow: 0 0 25px rgba(0, 229, 255, 0.4);
+      z-index: 5;
+    }
+
+    .hub-center img {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      object-fit: cover;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .hub-center span {
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    /* Final Quote Slide (Slide 18) */
+    .final-quote-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 2rem;
+      height: 100%;
+      padding: 2rem;
+    }
+
+    .quote-box {
+      border-left: 4px solid var(--accent-cyan);
+      padding: 1rem 2rem;
+      text-align: left;
+      max-width: 800px;
+      background: rgba(0, 229, 255, 0.02);
+      border-radius: 0 12px 12px 0;
+    }
+
+    .quote-text {
+      font-size: 1.45rem;
+      line-height: 1.7;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .quote-author {
+      margin-top: 1rem;
+      font-size: 1.05rem;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    /* WakeQora Capability Overview (Slide 17) */
+    .capability-overview {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+
+    .capability-slide .slide-title {
+      font-size: clamp(1.55rem, 2.1vw, 2.2rem);
+      white-space: nowrap;
+    }
+
+    .capability-lead {
+      max-width: 1100px;
+      font-size: 1.12rem;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+
+    .capability-lead strong {
+      color: #ffffff;
+    }
+
+    .capability-feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .capability-feature {
+      min-height: 170px;
+      padding: 1.25rem 1.5rem 1.2rem 0;
+    }
+
+    .capability-feature + .capability-feature {
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      padding-left: 1.5rem;
+    }
+
+    .capability-index {
+      display: block;
+      margin-bottom: 0.55rem;
+      color: var(--accent-cyan);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+    }
+
+    .capability-feature h3 {
+      margin-bottom: 0.55rem;
+      font-size: 1.28rem;
+      color: #ffffff;
+    }
+
+    .capability-feature p {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    .agent-loop {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.65rem;
+    }
+
+    .agent-step {
+      min-height: 92px;
+      padding: 0.85rem 0.9rem;
+      border-top: 3px solid var(--accent-cyan);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.08), rgba(13, 27, 56, 0.28));
+    }
+
+    .agent-step:nth-child(2) { border-top-color: var(--accent-indigo); }
+    .agent-step:nth-child(3) { border-top-color: var(--accent-orange); }
+    .agent-step:nth-child(4) { border-top-color: var(--accent-green); }
+    .agent-step:nth-child(5) { border-top-color: #c084fc; }
+
+    .agent-step strong {
+      display: block;
+      margin-bottom: 0.32rem;
+      font-size: 1rem;
+      color: #ffffff;
+    }
+
+    .agent-step span {
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .amazon-capability-loop .agent-step {
+      min-height: 132px;
+    }
+
+    .amazon-capability-loop .agent-step strong {
+      font-size: 1.08rem;
+    }
+
+    .amazon-capability-loop .agent-step span {
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+
+    .amazon-trust-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .amazon-trust-item {
+      padding: 0.85rem 1.1rem;
+    }
+
+    .amazon-trust-item + .amazon-trust-item {
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .amazon-trust-item strong {
+      display: block;
+      margin-bottom: 0.25rem;
+      color: #ffffff;
+      font-size: 1.02rem;
+    }
+
+    .amazon-trust-item span {
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .capability-statement {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+      padding: 0.9rem 1.2rem;
+      border-left: 4px solid var(--accent-cyan);
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.1), rgba(99, 102, 241, 0.06));
+    }
+
+    .capability-statement strong {
+      font-size: 1.12rem;
+      color: #ffffff;
+    }
+
+    .capability-statement span {
+      flex-shrink: 0;
+      color: var(--accent-cyan);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    /* WakeQora Architecture Stack V2 (Slide 18) */
+    .wake-architecture {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.1rem;
+    }
+
+    .architecture-equation {
+      display: grid;
+      grid-template-columns: 1.1fr 52px 0.9fr 52px 1.45fr;
+      align-items: stretch;
+      gap: 0.2rem;
+    }
+
+    .equation-symbol {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      font-size: 2.2rem;
+      font-weight: 300;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+
+    .equation-term {
+      min-height: 100px;
+      padding: 1rem 1.25rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-top: 3px solid var(--accent-cyan);
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.06), rgba(8, 15, 30, 0.6));
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .equation-term:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 229, 255, 0.12);
+      border-color: rgba(0, 229, 255, 0.25);
+    }
+
+    .equation-term.codex {
+      border-top-color: var(--accent-indigo);
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.06), rgba(8, 15, 30, 0.6));
+    }
+
+    .equation-term.codex:hover {
+      box-shadow: 0 8px 25px rgba(99, 102, 241, 0.12);
+      border-color: rgba(99, 102, 241, 0.25);
+    }
+
+    .equation-term.amazon {
+      border-top-color: var(--accent-orange);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.05), rgba(8, 15, 30, 0.6));
+    }
+
+    .equation-term.amazon:hover {
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+
+    .equation-kicker {
+      display: block;
+      margin-bottom: 0.4rem;
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .equation-term.wakeqora .equation-kicker { color: var(--accent-cyan); }
+    .equation-term.codex .equation-kicker { color: var(--accent-indigo); }
+    .equation-term.amazon .equation-kicker { color: var(--accent-orange); }
+
+    .equation-term strong {
+      display: block;
+      color: #ffffff;
+      font-size: 1.45rem;
+      line-height: 1.25;
+      font-weight: 850;
+    }
+
+    .equation-brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .equation-brand-title img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      box-shadow: 0 5px 16px rgba(0, 229, 255, 0.22);
+    }
+
+    .equation-term small {
+      display: block;
+      margin-top: 0.45rem;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .scene-expansion {
+      padding-top: 0.9rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .scene-expansion-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.75rem;
+    }
+
+    .scene-expansion-header strong {
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .scene-expansion-header span {
+      color: var(--accent-orange);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .scene-layers {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+
+    .scene-layer {
+      min-height: 132px;
+      padding: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-top: 3px solid var(--accent-cyan);
+      border-radius: 12px;
+      background: rgba(13, 27, 56, 0.45);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .scene-layer:hover {
+      transform: translateY(-3px);
+      background: rgba(13, 27, 56, 0.6);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+      border-color: rgba(255,255,255,0.08);
+    }
+
+    .scene-layer:nth-child(2) { border-top-color: var(--accent-indigo); }
+    .scene-layer:nth-child(3) { border-top-color: var(--accent-orange); }
+    .scene-layer:nth-child(4) { border-top-color: var(--accent-green); }
+
+    .scene-layer-index {
+      display: block;
+      margin-bottom: 0.4rem;
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    .scene-layer h3 {
+      margin-bottom: 0.45rem;
+      color: #ffffff;
+      font-size: 1rem;
+      line-height: 1.35;
+      font-weight: 800;
+    }
+
+    .scene-layer p {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    .access-row {
+      display: grid;
+      grid-template-columns: 190px repeat(3, 1fr);
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+
+    .access-intro {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0.8rem 0.9rem 0.8rem 0;
+    }
+
+    .access-intro span {
+      color: var(--accent-cyan);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+    }
+
+    .access-intro strong {
+      margin-top: 0.25rem;
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .access-endpoint {
+      padding: 0.8rem 1.1rem;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 4px 10px 10px 4px;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.08), rgba(8, 15, 30, 0.45));
+      transition: all 0.3s ease;
+    }
+
+    .access-endpoint:hover {
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.12), rgba(8, 15, 30, 0.6));
+      transform: translateX(3px);
+    }
+
+    .access-endpoint:nth-child(3) {
+      border-left-color: var(--accent-indigo);
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.08), rgba(8, 15, 30, 0.45));
+    }
+    .access-endpoint:nth-child(3):hover {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.12), rgba(8, 15, 30, 0.6));
+    }
+
+    .access-endpoint:nth-child(4) {
+      border-left-color: var(--accent-orange);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(8, 15, 30, 0.45));
+    }
+    .access-endpoint:nth-child(4):hover {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.12), rgba(8, 15, 30, 0.6));
+    }
+
+    .access-endpoint strong {
+      display: block;
+      margin-bottom: 0.25rem;
+      color: #ffffff;
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .access-endpoint span {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+    /* ABA large-scale exploration case */
+    .aba-case-body {
+      grid-template-columns: 0.86fr 1.14fr;
+      gap: 1.8rem;
+      align-items: stretch;
+    }
+
+    .aba-scale-panel,
+    .aba-engine-panel {
+      min-height: 0;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      background: rgba(10, 20, 42, 0.55);
+      padding: 1.25rem;
+    }
+
+    .aba-scale-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .aba-eyebrow {
+      color: var(--accent-cyan);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .aba-volume {
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .aba-volume strong {
+      display: block;
+      color: #ffffff;
+      font-size: 3.2rem;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .aba-volume span {
+      display: block;
+      margin-top: 0.35rem;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .aba-limit-title {
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .aba-limit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .aba-limit-list li {
+      position: relative;
+      padding-left: 1.1rem;
+    }
+
+    .aba-limit-list li::before {
+      content: '×';
+      position: absolute;
+      left: 0;
+      color: var(--accent-red);
+      font-weight: 900;
+    }
+
+    .aba-thesis {
+      margin-top: auto;
+      padding: 0.8rem 0.9rem;
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 0 8px 8px 0;
+      background: rgba(0, 229, 255, 0.06);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .aba-engine-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .aba-engine-title {
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .aba-explore-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 0.45rem;
+      align-items: center;
+      padding: 0.75rem;
+      border: 1px dashed rgba(0, 229, 255, 0.28);
+      border-radius: 10px;
+      background: rgba(0, 229, 255, 0.03);
+    }
+
+    .aba-flow-node {
+      padding: 0.6rem 0.5rem;
+      border-radius: 7px;
+      background: rgba(13, 27, 56, 0.75);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .aba-flow-arrow {
+      color: var(--accent-cyan);
+      font-weight: 800;
+    }
+
+    .aba-output-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      min-height: 0;
+    }
+
+    .aba-output-card {
+      padding: 0.9rem 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      background: rgba(13, 27, 56, 0.48);
+    }
+
+    .aba-output-card.product {
+      border-top: 3px solid var(--accent-orange);
+    }
+
+    .aba-output-card.ads {
+      border-top: 3px solid var(--accent-green);
+    }
+
+    .aba-output-card h3 {
+      margin-bottom: 0.55rem;
+      color: var(--text-primary);
+      font-size: 1.05rem;
+    }
+
+    .aba-output-card ul {
+      padding-left: 1.05rem;
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
+    .aba-low-cost-loop {
+      padding: 0.7rem 0.85rem;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.11), rgba(16, 185, 129, 0.08));
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Iteration Speed: Copilot to Autopilot */
+    .iteration-slide .slide-title {
+      font-size: clamp(1.55rem, 2vw, 2.15rem);
+      white-space: nowrap;
+    }
+
+    .iteration-shift {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .iteration-modes {
+      display: grid;
+      grid-template-columns: 1fr 68px 1fr;
+      align-items: stretch;
+    }
+
+    .iteration-mode {
+      min-height: 300px;
+      padding: 1.1rem 1.2rem;
+      border-top: 3px solid var(--accent-orange);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.09), rgba(13, 27, 56, 0.32));
+    }
+
+    .iteration-mode.autopilot {
+      border-top-color: var(--accent-cyan);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.1), rgba(13, 27, 56, 0.32));
+    }
+
+    .iteration-mode-kicker {
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .iteration-mode h3 {
+      margin-top: 0.35rem;
+      color: #ffffff;
+      font-size: 1.35rem;
+    }
+
+    .iteration-mode-desc {
+      margin-top: 0.35rem;
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .iteration-transition {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .iteration-transition strong {
+      color: var(--accent-cyan);
+      font-size: 2.4rem;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .iteration-transition span {
+      margin-top: 0.45rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .execution-chain,
+    .agent-cycle {
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr;
+      align-items: center;
+      margin-top: 1rem;
+    }
+
+    .loop-node {
+      min-height: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.45rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(13, 27, 56, 0.75);
+      text-align: center;
+    }
+
+    .loop-node.human {
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .loop-node.agent {
+      border-color: rgba(0, 229, 255, 0.4);
+      background: rgba(0, 229, 255, 0.07);
+    }
+
+    .loop-node strong {
+      color: #ffffff;
+      font-size: 0.86rem;
+    }
+
+    .loop-node span {
+      margin-top: 0.15rem;
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      line-height: 1.25;
+    }
+
+    .chain-arrow {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .mode-conclusion {
+      margin-top: 0.9rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--accent-orange);
+      font-size: 0.83rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .autopilot .mode-conclusion {
+      color: var(--accent-cyan);
+    }
+
+    .human-guardrail {
+      margin-top: 0.8rem;
+      padding: 0.55rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border-left: 3px solid var(--accent-orange);
+      background: rgba(245, 158, 11, 0.07);
+    }
+
+    .human-guardrail strong {
+      color: #ffffff;
+      font-size: 0.82rem;
+    }
+
+    .human-guardrail span {
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+    }
+
+    .agent-cycle {
+      margin-top: 0.7rem;
+    }
+
+    .iteration-result {
+      display: grid;
+      grid-template-columns: 1.45fr repeat(3, 1fr);
+      align-items: stretch;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .iteration-result > div {
+      padding: 0.85rem 1rem;
+    }
+
+    .iteration-result > div + div {
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .iteration-result strong {
+      display: block;
+      color: #ffffff;
+      font-size: 1.05rem;
+    }
+
+    .iteration-result span {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    /* Final SaaS angel-customer CTA */
+    .angel-close-slide {
+      background:
+        radial-gradient(circle at 72% 48%, rgba(0, 229, 255, 0.09), transparent 32%),
+        radial-gradient(circle at 18% 82%, rgba(99, 102, 241, 0.12), transparent 34%);
+    }
+
+    .angel-close-body {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 3.2rem;
+      align-items: center;
+      min-height: 0;
+    }
+
+    .angel-message {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .angel-kicker {
+      color: var(--accent-cyan);
+      font-size: 0.86rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .angel-title {
+      color: #ffffff;
+      font-size: 3.35rem;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+    }
+
+    .angel-title span {
+      color: var(--accent-cyan);
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.25);
+    }
+
+    .angel-subtitle {
+      max-width: 760px;
+      color: var(--text-secondary);
+      font-size: 1.12rem;
+      line-height: 1.65;
+    }
+
+    .angel-benefits {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-top: 0.25rem;
+    }
+
+    .angel-benefit {
+      padding: 1rem 1.05rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      background: rgba(13, 27, 56, 0.45);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .angel-benefit:hover {
+      transform: translateY(-3px);
+      background: rgba(13, 27, 56, 0.6);
+      border-color: rgba(0, 229, 255, 0.25);
+      box-shadow: 0 8px 25px rgba(0, 229, 255, 0.05);
+    }
+
+    .angel-benefit strong {
+      display: block;
+      margin-bottom: 0.35rem;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .angel-benefit span {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .angel-cta-line {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.25rem;
+      padding: 0.85rem 1.15rem;
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.08) 0%, rgba(99, 102, 241, 0.04) 100%);
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 750;
+      box-shadow: 0 4px 15px rgba(0, 229, 255, 0.05);
+    }
+
+    .angel-cta-line b {
+      color: var(--accent-cyan);
+    }
+
+    .angel-qr-panel {
+      justify-self: center;
+      width: min(100%, 390px);
+      padding: 1.15rem;
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: 20px;
+      background: rgba(8, 15, 30, 0.85);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 20px rgba(0, 229, 255, 0.05);
+    }
+
+    .angel-scarcity {
+      margin-bottom: 0.85rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-orange) 0%, #d97706 100%);
+      color: #050b14;
+      font-size: 0.82rem;
+      font-weight: 855;
+      text-align: center;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.25);
+    }
+
+    .angel-qr-window {
+      width: 360px;
+      max-width: 100%;
+      height: 520px;
+      margin: 0 auto;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 229, 255, 0.15);
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .angel-qr-window img {
+      display: block;
+      width: 135%;
+      max-width: none;
+      height: auto;
+      transform: translate(-13%, -142px);
+    }
+
+    .angel-qr-caption {
+      margin-top: 0.85rem;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .angel-close-slide .slide-footer {
+      font-size: 0.78rem;
+    }
+
+    /* Slide 17 refinement: one clear architecture story */
+    .capability-slide {
+      background:
+        radial-gradient(circle at 82% 18%, rgba(0, 229, 255, 0.08), transparent 28%),
+        radial-gradient(circle at 12% 78%, rgba(99, 102, 241, 0.08), transparent 30%);
+    }
+
+    .capability-slide .slide-header {
+      margin-bottom: 1rem;
+    }
+
+    .capability-slide .wake-architecture {
+      justify-content: center;
+      gap: 0.9rem;
+    }
+
+    .capability-slide .architecture-equation {
+      grid-template-columns: 0.82fr 42px 1.16fr 58px 1.08fr;
+      gap: 0.65rem;
+    }
+
+    .capability-slide .equation-term {
+      min-height: 118px;
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .capability-slide .equation-term.wakeqora {
+      border: 1px solid rgba(0, 229, 255, 0.34);
+      border-top: 3px solid var(--accent-cyan);
+      background: linear-gradient(145deg, rgba(0, 229, 255, 0.14), rgba(13, 27, 56, 0.72));
+      box-shadow: 0 14px 34px rgba(0, 229, 255, 0.09);
+    }
+
+    .capability-slide .equation-symbol.result {
+      color: var(--accent-cyan);
+      font-size: 2.55rem;
+    }
+
+    .capability-slide .scene-expansion {
+      padding-top: 0.8rem;
+    }
+
+    .capability-slide .scene-expansion-header {
+      margin-bottom: 0.65rem;
+    }
+
+    .capability-slide .scene-expansion-header strong {
+      font-size: 1.12rem;
+    }
+
+    .capability-slide .scene-expansion-header span {
+      color: var(--text-secondary);
+      letter-spacing: 0;
+    }
+
+    .capability-slide .scene-layer {
+      position: relative;
+      min-height: 150px;
+      padding: 1rem 1.05rem 0.9rem;
+      overflow: hidden;
+    }
+
+    .capability-slide .scene-layer::after {
+      content: '';
+      position: absolute;
+      right: -28px;
+      bottom: -38px;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(0, 229, 255, 0.035);
+    }
+
+    .capability-slide .scene-layer h3 {
+      font-size: 1.05rem;
+    }
+
+    .capability-slide .scene-layer p {
+      min-height: 3.6em;
+      font-size: 0.8rem;
+    }
+
+    .scene-layer-outcome {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 0.65rem;
+      padding: 0.24rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .capability-slide .access-row {
+      grid-template-columns: 175px repeat(3, 1fr);
+      gap: 0.65rem;
+    }
+
+    .capability-slide .access-endpoint {
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Slide 18 refinement: clearer close and stronger scan action */
+    .angel-close-slide .slide-header {
+      margin-bottom: 0.8rem;
+    }
+
+    .slide-body.full-width.angel-close-body {
+      grid-template-columns: 1.24fr 0.76fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .angel-message {
+      gap: 0.85rem;
+    }
+
+    .angel-title {
+      font-size: 3.05rem;
+      line-height: 1.12;
+    }
+
+    .angel-subtitle {
+      max-width: 820px;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    .angel-benefits {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      margin-top: 0.2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .angel-benefit {
+      min-height: 122px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.75rem;
+      align-items: start;
+      padding: 1rem 1rem;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .angel-benefit + .angel-benefit {
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .angel-benefit:hover {
+      transform: none;
+      background: rgba(0, 229, 255, 0.035);
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .angel-benefit-index {
+      color: var(--accent-cyan) !important;
+      font-size: 0.76rem !important;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      line-height: 1.5 !important;
+    }
+
+    .angel-benefit-copy strong {
+      margin-bottom: 0.35rem;
+      font-size: 1.02rem;
+    }
+
+    .angel-benefit-copy span {
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    .angel-cta-line {
+      justify-content: center;
+      margin-top: 0.1rem;
+      padding: 0.85rem 1rem;
+      font-size: 0.96rem;
+    }
+
+    .angel-qr-panel {
+      width: min(100%, 405px);
+      padding: 0.95rem;
+      border-color: rgba(0, 229, 255, 0.32);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.42), 0 0 28px rgba(0, 229, 255, 0.07);
+    }
+
+    .angel-qr-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .angel-qr-heading strong {
+      color: #ffffff;
+      font-size: 1.05rem;
+    }
+
+    .angel-qr-heading span {
+      color: var(--accent-cyan);
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .angel-scarcity {
+      margin-bottom: 0.7rem;
+      padding: 0.48rem 0.7rem;
+    }
+
+    .angel-qr-window {
+      width: 360px;
+      height: 430px;
+    }
+
+    .angel-qr-window img {
+      width: 135%;
+      height: auto;
+      object-fit: initial;
+      transform: translate(-13%, -180px);
+    }
+
+    .angel-qr-caption {
+      margin-top: 0.7rem;
+      font-size: 0.78rem;
+    }
+
+    .angel-close-slide .slide-footer {
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+    }
+
+    /* Slide 12 refinement: landing-page experiment system */
+    .landing-system-slide {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(16, 185, 129, 0.07), transparent 28%),
+        radial-gradient(circle at 14% 82%, rgba(0, 229, 255, 0.07), transparent 30%);
+    }
+
+    .landing-system-slide .slide-header {
+      margin-bottom: 1rem;
+    }
+
+    .landing-system {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.9rem;
+    }
+
+    .landing-thesis {
+      display: grid;
+      grid-template-columns: 105px 1fr auto;
+      gap: 1.15rem;
+      align-items: center;
+      padding: 0.9rem 1.1rem;
+      border-left: 4px solid var(--accent-cyan);
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.1), rgba(13, 27, 56, 0.24));
+    }
+
+    .landing-thesis-label {
+      color: var(--accent-cyan);
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+    }
+
+    .landing-thesis strong {
+      color: #ffffff;
+      font-size: 1.25rem;
+    }
+
+    .landing-thesis > span:last-child {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+
+    .landing-loop {
+      display: grid;
+      grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr;
+      align-items: stretch;
+    }
+
+    .landing-loop-step {
+      min-height: 126px;
+      padding: 0.95rem 1rem;
+      border-top: 3px solid var(--accent-cyan);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.07), rgba(13, 27, 56, 0.34));
+    }
+
+    .landing-loop-step.step-2 {
+      border-top-color: var(--accent-indigo);
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.07), rgba(13, 27, 56, 0.34));
+    }
+
+    .landing-loop-step.step-3 {
+      border-top-color: var(--accent-orange);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.07), rgba(13, 27, 56, 0.34));
+    }
+
+    .landing-loop-step.step-4 {
+      border-top-color: var(--accent-green);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), rgba(13, 27, 56, 0.34));
+    }
+
+    .landing-loop-index {
+      display: block;
+      margin-bottom: 0.35rem;
+      color: var(--text-secondary);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+    }
+
+    .landing-loop-step h3 {
+      margin-bottom: 0.35rem;
+      color: #ffffff;
+      font-size: 1.08rem;
+    }
+
+    .landing-loop-step p {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .landing-loop-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.35rem;
+      font-weight: 300;
+    }
+
+    .landing-proofline {
+      display: grid;
+      grid-template-columns: 0.78fr 1.5fr 0.72fr;
+      gap: 0.85rem;
+      min-height: 230px;
+    }
+
+    .landing-evidence-panel,
+    .landing-ab-panel,
+    .landing-result-panel {
+      padding: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      background: rgba(8, 15, 30, 0.54);
+    }
+
+    .landing-panel-kicker {
+      display: block;
+      margin-bottom: 0.7rem;
+      color: var(--accent-cyan);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+    }
+
+    .landing-evidence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .landing-evidence-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .landing-evidence-item span {
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+
+    .landing-ab-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .landing-ab-header strong {
+      color: #ffffff;
+      font-size: 1rem;
+    }
+
+    .landing-ab-header span {
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+    }
+
+    .landing-mini-pages {
+      display: grid;
+      grid-template-columns: 1fr 38px 1fr;
+      align-items: center;
+      height: 166px;
+    }
+
+    .landing-mini-page {
+      height: 100%;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      background: #080f1e;
+    }
+
+    .landing-mini-page.optimized {
+      border-color: rgba(0, 229, 255, 0.55);
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.06);
+    }
+
+    .landing-mini-page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.6rem;
+      background: rgba(13, 27, 56, 0.88);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .landing-mini-page-head b {
+      color: var(--accent-cyan);
+      font-size: 0.66rem;
+    }
+
+    .landing-mini-page-body {
+      height: calc(100% - 30px);
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: 0.55rem;
+      padding: 0.6rem;
+    }
+
+    .landing-mini-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 0.67rem;
+      text-align: center;
+    }
+
+    .optimized .landing-mini-visual {
+      border-color: rgba(0, 229, 255, 0.42);
+      color: var(--accent-cyan);
+    }
+
+    .landing-mini-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .landing-mini-copy i {
+      display: block;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .optimized .landing-mini-copy i:first-child,
+    .optimized .landing-mini-copy i:nth-child(2) {
+      background: rgba(0, 229, 255, 0.22);
+    }
+
+    .landing-mini-copy small {
+      margin-top: auto;
+      color: var(--text-secondary);
+      font-size: 0.66rem;
+      line-height: 1.35;
+    }
+
+    .landing-split-mark {
+      color: var(--accent-cyan);
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .landing-result-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-color: rgba(16, 185, 129, 0.2);
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.08), rgba(8, 15, 30, 0.58));
+    }
+
+    .landing-result-panel strong {
+      color: var(--accent-green);
+      font-size: 2.55rem;
+      line-height: 1;
+    }
+
+    .landing-result-panel h3 {
+      margin-top: 0.65rem;
+      color: #ffffff;
+      font-size: 1rem;
+    }
+
+    .landing-result-panel p {
+      margin-top: 0.4rem;
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      line-height: 1.45;
+    }
+
+    .landing-return-arrow {
+      margin-top: 0.75rem;
+      color: var(--accent-cyan);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="presentation-container">
+    <div class="slides-wrapper">
+
+      <!-- SLIDE 1: COVER -->
+      <div class="slide active" id="slide-1" data-slide-index="1">
+        <div class="slide-header">
+          <a class="cover-brand-lockup" href="https://datawake.ai/" target="_blank" rel="noopener" aria-label="访问 datawake.ai">
+            <img src="ai_ads_assets/datawake_logo.png" alt="WakeQora Logo">
+            <span class="cover-brand-copy">
+              <strong>WakeQora</strong>
+              <span>datawake.ai</span>
+            </span>
+          </a>
+          <span class="slide-badge">Slide 01</span>
+        </div>
+        <div class="slide-body full-width">
+          <div class="cover-body">
+            <h1 class="cover-title">AI广告工作流实战</h1>
+            <h2 class="cover-subtitle">从一句话取数，到自动托管增长</h2>
+            <div class="cover-accent-line"></div>
+            <p class="cover-desc">跨境电商广告正在从“人肉操作”进入“AI工作流”时代</p>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>分享人: AI电商增长顾问</span>
+        </div>
+      </div>
+
+      
+      <!-- SLIDE 2: ABOUT ME -->
+      <div class="slide" id="slide-2" data-slide-index="2">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">02</span>
+            <h2 class="slide-title">我一直在做同一件事：用数据和技术推动业务增长</h2>
+          </div>
+          <span class="topic-tag">个人简介</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content" style="gap: 0.8rem;">
+            <div style="margin-bottom: 0.2rem;">
+              <h3 style="font-size: 2.2rem; font-weight: 800; color: #ffffff; margin-bottom: 0.2rem;">左肖</h3>
+              <p style="font-size: 1.1rem; color: var(--accent-cyan); font-weight: 600;">数能觉醒（DATAWAKE）创始人  |  中国人民大学毕业</p>
+            </div>
+            
+            <div class="timeline-vertical" style="display: flex; flex-direction: column; gap: 0.8rem;">
+              <div style="background: rgba(13, 27, 56, 0.5); border-left: 3px solid var(--accent-cyan); padding: 0.8rem 1.2rem; border-radius: 0 8px 8px 0;">
+                <h4 style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">百度 ｜ 理解搜索、广告与用户</h4>
+                <p style="font-size: 0.95rem; line-height: 1.5; color: var(--text-secondary);">
+                  曾任<strong style="color: var(--accent-cyan);">百度营销研究院研究经理</strong>，负责搜索大数据分析与搜索广告研究；曾任百度认证高级讲师、认证书籍出品人，后任百度糯米 O2O 副总经理。
+                </p>
+              </div>
+              
+              <div style="background: rgba(13, 27, 56, 0.5); border-left: 3px solid var(--accent-indigo); padding: 0.8rem 1.2rem; border-radius: 0 8px 8px 0;">
+                <h4 style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">腾讯 ｜ 让数据能力服务规模化业务</h4>
+                <p style="font-size: 0.95rem; line-height: 1.5; color: var(--text-secondary);">
+                  曾任<strong style="color: var(--accent-cyan);">腾讯大数据平台部总监</strong>，带领 <strong style="color: var(--accent-cyan);">100+ 人团队</strong>打造腾讯内部最大的大数据分析套件，<strong style="color: var(--accent-cyan);">服务 100+ 腾讯业务</strong>（如微信、QQ、王者荣耀等）。
+                </p>
+              </div>
+              
+              <div style="background: rgba(13, 27, 56, 0.5); border-left: 3px solid var(--accent-green); padding: 0.8rem 1.2rem; border-radius: 0 8px 8px 0;">
+                <h4 style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">数能觉醒 ｜ 把 AI 带进跨境电商增长现场</h4>
+                <p style="font-size: 0.95rem; line-height: 1.5; color: var(--text-secondary);">
+                  创立数能觉醒，聚焦 <strong style="color: var(--accent-cyan);">AI × 跨境电商</strong>，致力于将数据洞察、广告优化、素材生产和业务执行连接起来，帮助跨境企业实现数据驱动的业务增长。
+                </p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="visual-content" style="flex-direction: column; gap: 1rem; padding: 1rem;">
+            <div class="cropped-photo-container" style="width: 100%; height: 300px; overflow: hidden; border-radius: 8px; border: 1px solid rgba(0, 229, 255, 0.2); position: relative; background: #080f1e;">
+              <img src="team_photo.png" alt="数能觉醒核心团队" style="width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); transform-origin: 50% 30%; position: absolute; top: 0; left: 0;">
+            </div>
+            <div style="background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.15); border-radius: 6px; padding: 0.6rem 1rem; width: 100%; font-size: 0.85rem; color: var(--text-secondary); text-align: center;">
+              📢 数能觉醒核心团队，成员来自腾讯、阿里、Google等科技公司。
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>讲者简介</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 3: AI CAPABILITY INFLECTION -->
+      <div class="slide" id="slide-3" data-slide-index="3">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">03</span>
+            <h2 class="slide-title">拐点已到：AI 正在大面积进入企业生产力场景</h2>
+          </div>
+          <span class="topic-tag">能力拐点</span>
+        </div>
+        <div class="slide-body inflection-body">
+          <div class="revenue-chart-card">
+            <div class="revenue-chart-head">
+              <div>
+                <div class="revenue-chart-title">Anthropic 年化收入 Run-rate</div>
+                <div class="revenue-chart-subtitle">十亿美元｜反映企业真实付费需求的快速释放</div>
+              </div>
+              <div class="revenue-growth-badge">17 个月约 47×</div>
+            </div>
+
+            <svg class="revenue-chart" viewBox="0 0 700 340" role="img" aria-label="Anthropic 年化收入从 2024 年 12 月的 10 亿美元增长到 2026 年 5 月的 470 亿美元">
+              <defs>
+                <linearGradient id="inflectionArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.01"/>
+                </linearGradient>
+                <filter id="inflectionGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+
+              <g stroke="rgba(255,255,255,0.07)" stroke-width="1">
+                <line x1="60" y1="280" x2="650" y2="280"/>
+                <line x1="60" y1="232" x2="650" y2="232"/>
+                <line x1="60" y1="184" x2="650" y2="184"/>
+                <line x1="60" y1="136" x2="650" y2="136"/>
+                <line x1="60" y1="88" x2="650" y2="88"/>
+                <line x1="60" y1="40" x2="650" y2="40"/>
+              </g>
+
+              <g fill="rgba(255,255,255,0.35)" font-size="11" text-anchor="end">
+                <text x="50" y="284">0</text>
+                <text x="50" y="236">10</text>
+                <text x="50" y="188">20</text>
+                <text x="50" y="140">30</text>
+                <text x="50" y="92">40</text>
+                <text x="50" y="44">50</text>
+              </g>
+
+              <path d="M75 275 L215 237 L345 213 L480 136 L625 54 L625 280 L75 280 Z" fill="url(#inflectionArea)"/>
+              <path d="M75 275 L215 237 L345 213 L480 136 L625 54" fill="none" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#inflectionGlow)"/>
+
+              <g fill="#07101f" stroke="#00e5ff" stroke-width="3">
+                <circle cx="75" cy="275" r="6"/>
+                <circle cx="215" cy="237" r="6"/>
+                <circle cx="345" cy="213" r="6"/>
+                <circle cx="480" cy="136" r="6"/>
+                <circle cx="625" cy="54" r="7"/>
+              </g>
+
+              <g fill="#ffffff" font-size="15" font-weight="800" text-anchor="middle">
+                <text x="75" y="257">$1B</text>
+                <text x="215" y="219">$9B</text>
+                <text x="345" y="195">$14B</text>
+                <text x="480" y="118">$30B</text>
+                <text x="625" y="34">$47B</text>
+              </g>
+
+              <g fill="rgba(255,255,255,0.5)" font-size="11" text-anchor="middle">
+                <text x="75" y="305">2024.12</text>
+                <text x="215" y="305">2025.12</text>
+                <text x="345" y="305">2026.02</text>
+                <text x="480" y="305">2026.04</text>
+                <text x="625" y="305">2026.05</text>
+              </g>
+            </svg>
+
+            <div class="code-proof">
+              <span><strong>最先兑现的突破口：Coding</strong><br>Claude Code 正式发布后 6 个月达到 $1B run-rate</span>
+              <span style="color: var(--accent-cyan); font-weight: 900; white-space: nowrap;">能力 → 收入</span>
+            </div>
+          </div>
+
+          <div class="inflection-story">
+            <div class="inflection-card">
+              <div><span class="inflection-card-number">1</span><span class="inflection-card-title">Coding 率先突破</span></div>
+              <p>代码是高密度、可验证的真实工作。AI 开始能在大代码库里读取上下文、拆解任务、调用工具、修改并完成测试。</p>
+            </div>
+            <div class="inflection-card">
+              <div><span class="inflection-card-number">2</span><span class="inflection-card-title">可靠性发生质变</span></div>
+              <p>编译、测试和运行结果形成反馈闭环，错误与幻觉被显著压低；长任务中的指令遵循、自我纠错和多步协作明显增强。</p>
+            </div>
+            <div class="inflection-card">
+              <div><span class="inflection-card-number">3</span><span class="inflection-card-title">能力泛化到商业流程</span></div>
+              <p>同一套“理解—计划—执行—验证”能力，正在迁移到运营、广告、研究、客服和数据分析等数字化工作。</p>
+            </div>
+            <div class="inflection-thesis">这不是 AI 更会聊天，而是它第一次具备了可规模化交付结果的生产力形态。</div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>收入为年化 run-rate，非审计年收入｜数据：Anthropic 官方、Reuters</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 4: THE CORE PROBLEM -->
+      <div class="slide merged-flow-slide" id="slide-4" data-slide-index="4">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">04</span>
+            <h2 class="slide-title">广告增长的瓶颈，不是工具，而是从数据到动作太慢</h2>
+          </div>
+          <span class="topic-tag">流程重构</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content">
+            <div class="formula-box">
+              <p class="formula-text">广告增长 = 定向 × 素材 × 落地页 × <span class="formula-highlight">迭代速度</span></p>
+            </div>
+            <ul class="main-bullet-list">
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>数据获取慢</strong>导表、清洗、核对占据大量时间，发现浪费时预算已经烧掉。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>判断依赖个人</strong>离散数据难以形成统一洞察，效果取决于投手经验和状态。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>行动与复盘断层</strong>修改、测试、复盘链条过长，动作容易变形，经验难沉淀。
+                </div>
+              </li>
+            </ul>
+            <div class="merged-thesis">AI 不是替代投手，而是压缩从数据到动作的距离。</div>
+          </div>
+          <div class="visual-content">
+            <div class="ladder-container">
+              <div class="ladder-step">
+                <div class="step-number">1</div>
+                <div class="step-label">一句话取数</div>
+                <div class="step-arrow">→</div>
+                <div class="step-desc">拿到客观、完整的数据事实</div>
+              </div>
+              <div class="ladder-step">
+                <div class="step-number">2</div>
+                <div class="step-label">一句话洞察</div>
+                <div class="step-arrow">→</div>
+                <div class="step-desc">解释问题为什么发生</div>
+              </div>
+              <div class="ladder-step">
+                <div class="step-number">3</div>
+                <div class="step-label">一句话行动</div>
+                <div class="step-arrow">→</div>
+                <div class="step-desc">生成明确的广告操作方案</div>
+              </div>
+              <div class="ladder-step highlight">
+                <div class="step-number">4</div>
+                <div class="step-label">人工审批</div>
+                <div class="step-arrow">→</div>
+                <div class="step-desc">由人把控预算与风险边界</div>
+              </div>
+              <div class="ladder-step">
+                <div class="step-number">5</div>
+                <div class="step-label">持续复盘</div>
+                <div class="step-arrow">→</div>
+                <div class="step-desc">把经验沉淀为可复用 Skill</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>AI 广告增长方法论 · 从痛点到方案</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 5: ONE SENTENCE DATA FETCH -->
+      <div class="slide" id="slide-5" data-slide-index="5">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">05</span>
+            <h2 class="slide-title">第一层：AI先帮你拿到最精确的客观事实</h2>
+          </div>
+          <span class="topic-tag">一句话取数</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content">
+            <ul class="main-bullet-list">
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>零门槛数据交互</strong>
+                  无需登录多系统写 SQL 或是繁复地拉 Excel 报表。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>即问即答的深度数据源</strong>
+                  直连 Meta、Amazon API，跨时间、跨维度条件直接组合。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>智能排定动作优先级</strong>
+                  不只是堆砌数据，自动根据业务逻辑标识“需要处理”的问题。
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-content">
+            <div class="chat-mock">
+              <div class="chat-header">
+                <div class="status-dot"></div>
+                <span>WakeQora 智能助手</span>
+              </div>
+              <div class="chat-messages">
+                <div class="message user">
+                  过去 7 天哪些搜索词花费高但没有订单？
+                </div>
+                <div class="message assistant">
+                  已为您诊断过去 7 天的数据，发现以下 3 个搜索词存在明显的花费浪费，建议否定：
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>搜索词</th>
+                        <th>花费</th>
+                        <th>点击</th>
+                        <th>订单</th>
+                        <th>所属广告活动</th>
+                        <th>状态</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>water bottle pink</td>
+                        <td>$124.5</td>
+                        <td>86</td>
+                        <td>0</td>
+                        <td>US-Broad-01</td>
+                        <td><span class="badge-status red">高流失</span></td>
+                      </tr>
+                      <tr>
+                        <td>gym bottle large</td>
+                        <td>$84.2</td>
+                        <td>53</td>
+                        <td>0</td>
+                        <td>US-Broad-02</td>
+                        <td><span class="badge-status red">高流失</span></td>
+                      </tr>
+                      <tr>
+                        <td>sports cup gym</td>
+                        <td>$62.8</td>
+                        <td>41</td>
+                        <td>0</td>
+                        <td>US-Broad-01</td>
+                        <td><span class="badge-status red">低转化</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>第 1 阶段：客观事实</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 6: ONE SENTENCE INSIGHT -->
+      <div class="slide" id="slide-6" data-slide-index="6">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">06</span>
+            <h2 class="slide-title">第二层：事实不等于洞察，AI要能解释“为什么要处理”</h2>
+          </div>
+          <span class="topic-tag">一句话洞察</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content">
+            <ul class="main-bullet-list">
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>从“有什么数据”到“代表什么业务含义”</strong>
+                  AI 会根据转化率、点击率、出价定位问题本质。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>业务分类归因</strong>
+                  高耗无转化与低曝光高转化需采取完全相反的动作逻辑。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>定位前端漏斗痛点</strong>
+                  当点击正常但转化差，AI 会主动将问题导向“落地页匹配度”。
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-content">
+            <div class="quadrant-grid">
+              <div class="quadrant-card active-cyan">
+                <div class="quadrant-title" style="color: var(--accent-cyan);">
+                  <span>●</span> 浪费词 (高耗无转化)
+                </div>
+                <p class="quadrant-desc">有大量点击但没订单，钱烧在无效流量上。建议：立即添加否定投放。</p>
+              </div>
+              <div class="quadrant-card active-green">
+                <div class="quadrant-title" style="color: var(--accent-green);">
+                  <span>●</span> 增长词 (低曝有转化)
+                </div>
+                <p class="quadrant-desc">展现量小但有稳定成交，出价偏低。建议：提升出价抢夺首屏曝光。</p>
+              </div>
+              <div class="quadrant-card active-orange">
+                <div class="quadrant-title" style="color: var(--accent-orange);">
+                  <span>●</span> 匹配差 (承接问题)
+                </div>
+                <p class="quadrant-desc">点击率高但无购买，流量相关度高。建议：排查落地页首图、卖点或价格问题。</p>
+              </div>
+              <div class="quadrant-card active-indigo">
+                <div class="quadrant-title" style="color: var(--accent-indigo);">
+                  <span>●</span> 错配 (预算受限)
+                </div>
+                <p class="quadrant-desc">高 ROAS 广告组下午因预算耗尽下线。建议：将浪费词的预算转移过来。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>第 2 阶段：运营判断</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 7: ONE SENTENCE ACTION -->
+      <div class="slide" id="slide-7" data-slide-index="7">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">07</span>
+            <h2 class="slide-title">第三层：真正有价值的AI，会把洞察变成可执行动作</h2>
+          </div>
+          <span class="topic-tag">一句话行动</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content">
+            <ul class="main-bullet-list">
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>把分析报告变成一键执行的方案</strong>
+                  AI 直接列出出价变化值、否词名录，无需投手手动逐条配置。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>跨广告组和渠道的全局联动</strong>
+                  不仅仅是调整一个词，而是调整预算、转移结构、匹配出价的组合拳。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>附带明确风险与预估说明</strong>
+                  每次调整，AI 都会附上为什么做以及潜在风险提示（如：可能短期降低整体点击量）。
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-content">
+            <div class="checklist-container">
+              <div class="checklist-item">
+                <div class="checklist-left">
+                  <div class="check-box">✓</div>
+                  <div class="checklist-title">将 12 个高耗无转化词加入广告活动否定投放</div>
+                </div>
+                <div class="checklist-meta">预计节省：$420/月</div>
+              </div>
+              <div class="checklist-item">
+                <div class="checklist-left">
+                  <div class="check-box">✓</div>
+                  <div class="checklist-title">将潜力词 "pink water flask" 移入 Exact 广告活动并设置出价 $1.2</div>
+                </div>
+                <div class="checklist-meta" style="color: var(--accent-green);">预估转化：+15%</div>
+              </div>
+              <div class="checklist-item">
+                <div class="checklist-left">
+                  <div class="check-box">✓</div>
+                  <div class="checklist-title">转移 $150 预算至 ROAS > 3.5 的广告活动</div>
+                </div>
+                <div class="checklist-meta" style="color: var(--accent-green);">提升产出：较明显</div>
+              </div>
+              
+              <div class="approve-btn-container">
+                <button class="approve-btn">
+                  <span>🚀</span> 确认审批发布 (人在回路)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>第 3 阶段：可执行方案</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 8: CASE 1: AMAZON DIAGNOSTICS -->
+      <div class="slide" id="slide-8" data-slide-index="8">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">08</span>
+            <h2 class="slide-title">案例一：AI直接把广告问题变成行动</h2>
+          </div>
+          <span class="topic-tag">问题 → 行动</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content">
+            <div class="demo-usecase-card">
+              <div class="demo-kicker">脱敏案例</div>
+              <div class="demo-usecase-title">成熟产品广告诊断</div>
+              <div class="demo-prompt">
+                “诊断这款成熟产品的广告问题，并直接生成可审批、可回滚的优化动作。”
+              </div>
+            </div>
+            <ul class="demo-output-list">
+              <li>
+                <span class="demo-output-index">1</span>
+                <div>
+                  <strong>先定位真正的问题</strong>
+                  不是简单归因于“流量不够”，而是识别流量浪费、机会词和转化承接断点。
+                </div>
+              </li>
+              <li>
+                <span class="demo-output-index">2</span>
+                <div>
+                  <strong>直接生成操作动作</strong>
+                  不停留在分析报告，直接形成否词、调价、预算迁移和新建精准结构的草案。
+                </div>
+              </li>
+              <li>
+                <span class="demo-output-index">3</span>
+                <div>
+                  <strong>让每个动作都可审批</strong>
+                  每项动作同时给出依据、风险、预期影响和回滚条件，由人确认后执行。
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-content">
+            <div class="pipeline-container">
+              <div class="pipeline-node">
+                <div class="pipeline-icon-box">1</div>
+                <div class="pipeline-info">
+                  <div class="pipeline-title">问题出现</div>
+                  <div class="pipeline-desc">花费上涨、转化下滑，人工难以快速定位根因</div>
+                </div>
+              </div>
+              <div class="pipeline-node">
+                <div class="pipeline-icon-box">2</div>
+                <div class="pipeline-info">
+                  <div class="pipeline-title">AI 验证原因</div>
+                  <div class="pipeline-desc">交叉广告表现、搜索词与转化数据，区分浪费、机会和承接问题</div>
+                </div>
+              </div>
+              <div class="pipeline-node">
+                <div class="pipeline-icon-box">3</div>
+                <div class="pipeline-info">
+                  <div class="pipeline-title">AI 形成行动</div>
+                  <div class="pipeline-desc">生成否词、调价、预算迁移和精准广告结构草案</div>
+                </div>
+              </div>
+              <div class="pipeline-node">
+                <div class="pipeline-icon-box">4</div>
+                <div class="pipeline-info">
+                  <div class="pipeline-title">人工审批发布</div>
+                  <div class="pipeline-desc">确认预算与风险边界后执行，结果自动回流复盘</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>AI 广告工作流：从问题到行动</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 9: AI + ABA EXPLORATION -->
+      <div class="slide" id="slide-9" data-slide-index="9">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">09</span>
+            <h2 class="slide-title">案例二：AI + ABA，把每天 200 万行数据变成机会雷达</h2>
+          </div>
+          <span class="topic-tag">选品与广告拓词</span>
+        </div>
+        <div class="slide-body aba-case-body">
+          <div class="aba-scale-panel">
+            <div class="aba-eyebrow">Amazon ABA 搜索词数据</div>
+            <div class="aba-volume">
+              <strong>2,000,000+</strong>
+              <span>每天新增数据行，持续覆盖市场搜索需求</span>
+            </div>
+            <div class="aba-limit-title">人肉查询为什么不可及？</div>
+            <ul class="aba-limit-list">
+              <li>只能查询“已经知道”的关键词，发现不了未知机会</li>
+              <li>依赖经验和少量抽样，无法持续扫描整个市场</li>
+              <li>数据规模远超 Excel 与人工分析的日常承载能力</li>
+            </ul>
+            <div class="aba-thesis">AI 不是把一次查询做得更快，而是让人开始发现“原本不知道要查什么”。</div>
+          </div>
+
+          <div class="aba-engine-panel">
+            <div class="aba-engine-title">AI 低成本全量探索引擎</div>
+            <div class="aba-explore-flow">
+              <div class="aba-flow-node">ABA 全量数据</div>
+              <div class="aba-flow-arrow">→</div>
+              <div class="aba-flow-node">语义聚类<br>趋势与异常识别</div>
+              <div class="aba-flow-arrow">→</div>
+              <div class="aba-flow-node">每日机会清单</div>
+            </div>
+
+            <div class="aba-output-grid">
+              <div class="aba-output-card product">
+                <h3>选品洞察</h3>
+                <ul>
+                  <li>识别需求正在上升的细分场景与功能组合</li>
+                  <li>发现高需求、低供给或品牌集中度较低的机会</li>
+                  <li>把零散搜索表达聚成可验证的产品方向</li>
+                </ul>
+              </div>
+              <div class="aba-output-card ads">
+                <h3>广告拓词</h3>
+                <ul>
+                  <li>找出商品高度相关、但当前账户尚未覆盖的搜索词</li>
+                  <li>自动扩展长尾词、场景词与竞品关联表达</li>
+                  <li>按需求强度与相关性生成优先测试清单</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="aba-low-cost-loop">每天自动扫描 → 人工快速校验 → 小预算验证 → 结果回流下一轮探索</div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>从人肉查询到全量探索 · 让超级数据变成低成本增长机会</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 10: MATERIAL & CREATIVE CREATIVE -->
+      <div class="slide" id="slide-10" data-slide-index="10">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">10</span>
+            <h2 class="slide-title">生成不再稀缺，真正的素材壁垒是“灵感资产”</h2>
+          </div>
+          <span class="topic-tag">素材资产化</span>
+        </div>
+        <div class="slide-body material-thesis-body">
+          <div class="material-thesis-copy">
+            <div class="material-big-quote">未来素材竞争，不是比谁生成得更多，而是比谁拥有更大的“灵感搜索空间”。</div>
+            <div class="material-observation">
+              <strong>生成成本趋近于零，平庸内容会爆炸</strong>
+              <p>只靠一句 Prompt 批量生成，最终得到的是更多相似素材，而不是更多有效创意。</p>
+            </div>
+            <div class="material-observation">
+              <strong>模型的上限，取决于它看过并理解过什么</strong>
+              <p>广泛素材库决定创意的搜索边界；AI 必须理解 Hook、镜头、节奏、证据与人群，而不只是存文件。</p>
+            </div>
+            <div class="material-observation">
+              <strong>素材库会形成复利，而单条素材只会折旧</strong>
+              <p>每次拉片、生成和投放结果都回流素材库，让下一轮洞察更准、参考生成更贴近市场。</p>
+            </div>
+          </div>
+
+          <div class="asset-library-map">
+            <div class="asset-source-row">
+              <div class="asset-source-pill">Meta 广告库</div>
+              <div class="asset-source-pill">达人 / UGC</div>
+              <div class="asset-source-pill">品牌历史素材</div>
+            </div>
+            <div class="asset-map-arrow">↓</div>
+            <div class="asset-library-core">
+              <strong>可检索、可理解的灵感素材库</strong>
+              <span>品类 × 人群 × Hook × 脚本结构 × 镜头语言 × 证明方式 × 投放反馈</span>
+            </div>
+            <div class="asset-map-arrow">↓</div>
+            <div class="asset-output-row">
+              <div class="asset-output-card">
+                <strong>应用一｜洞察复用</strong>
+                <span>拉片拆解，解释为什么有效，提取可借鉴结构。</span>
+              </div>
+              <div class="asset-output-card">
+                <strong>应用二｜参考生成</strong>
+                <span>选中优秀灵感作为上下文，生成适配自身产品的变体。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>生成不是起点，素材库才是模型的创意上下文</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 11: CREATIVE PRODUCTION & PUBLISHING -->
+      <div class="slide" id="slide-11" data-slide-index="11">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">11</span>
+            <h2 class="slide-title">案例三：一座广泛素材库，两种 AI 应用</h2>
+          </div>
+          <span class="topic-tag">素材库应用</span>
+        </div>
+        <div class="slide-body dual-use-body">
+          <div class="library-use-card">
+            <div class="library-use-label">Application 01 · Insight</div>
+            <div class="library-use-title">从素材库洞察：拉片、解释、借结构</div>
+            <div class="library-use-copy">先从广泛素材库筛出长期在投、高相似样本，再读取音轨与关键帧，判断真正值得借鉴的 Hook、节奏和证明方式。</div>
+            <img class="library-contact-sheet" src="ai_ads_assets/meta_dailyardpro_contact_sheet.jpg" alt="Dailyardpro 视频关键帧拉片">
+            <div class="library-mini-flow">
+              <span>筛选样本</span><b>→</b><span>拉片拆解</span><b>→</b><span>提取结构</span><b>→</b><span>形成测试方案</span>
+            </div>
+            <div class="case-sample-caption" style="margin-top: 0;">
+              <strong>Dailyardpro 示例</strong>
+              17 秒短片被拆成 Hook、机制、场景、收益与 CTA；借的是结构，不是照抄产品参数。
+            </div>
+          </div>
+
+          <div class="library-use-card">
+            <div class="library-use-label">Application 02 · Generation</div>
+            <div class="library-use-title">从优秀灵感生成：参考，而不是从零猜</div>
+            <div class="library-use-copy">直接选中优秀灵感素材作为生成上下文，保留被验证过的视觉关系与叙事节奏，替换为自己的产品、人群、场景与合规卖点。</div>
+
+            <div class="reference-seed">
+              <img src="ai_ads_assets/meta_dailyardpro_contact_sheet.jpg" alt="优秀灵感素材参考">
+              <div class="reference-seed-copy">
+                <strong>参考素材 → 可借鉴元素</strong>
+                <div class="reference-tags">
+                  <span>反常识 Hook</span><span>产品近景</span><span>场景切换</span><span>证据演示</span><span>CTA 节奏</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="library-mini-flow">
+              <span>优秀参考</span><b>→</b><span>抽取创意 DNA</span><b>→</b><span>替换品牌变量</span><b>→</b><span>生成多变体</span>
+            </div>
+
+            <div class="variant-grid">
+              <div class="variant-card"><strong>变体 A</strong><span>痛点 Hook</span></div>
+              <div class="variant-card"><strong>变体 B</strong><span>场景切入</span></div>
+              <div class="variant-card"><strong>变体 C</strong><span>证据前置</span></div>
+            </div>
+
+            <div class="case-sample-caption" style="margin-top: auto;">
+              <strong>关键区别</strong>
+              不是复制竞品画面，而是把优秀素材变成生成模型可理解的创意参照系。
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>案例二｜素材库既是洞察系统，也是生成系统</span>
+          <div class="footer-actions">
+            <a class="case-report-link" href="https://rememberzx.github.io/powster-halo-meta-video-research-20260713/" target="_blank" rel="noopener">查看拉片报告 ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 12: LANDING PAGE & LISTING -->
+      <div class="slide landing-system-slide" id="slide-12" data-slide-index="12">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">12</span>
+            <h2 class="slide-title">落地页不是一次装修，而是持续实验系统</h2>
+          </div>
+          <span class="topic-tag">落地页优化</span>
+        </div>
+        <div class="slide-body full-width">
+          <div class="landing-system">
+            <div class="landing-thesis">
+              <span class="landing-thesis-label">CORE IDEA</span>
+              <strong>不是“做完上线”，而是“让每一次访问决定下一版怎么改”</strong>
+              <span>后验数据持续回流，页面持续进化</span>
+            </div>
+
+            <div class="landing-loop" aria-label="落地页持续实验四步闭环">
+              <div class="landing-loop-step step-1">
+                <span class="landing-loop-index">01 · SIGNAL</span>
+                <h3>读取后验信号</h3>
+                <p>汇总低星差评、ABA 搜索词与真实用户行为。</p>
+              </div>
+              <div class="landing-loop-arrow">→</div>
+              <div class="landing-loop-step step-2">
+                <span class="landing-loop-index">02 · DIAGNOSE</span>
+                <h3>定位转化阻力</h3>
+                <p>判断用户为何犹豫、退出，以及卖点承接缺口。</p>
+              </div>
+              <div class="landing-loop-arrow">→</div>
+              <div class="landing-loop-step step-3">
+                <span class="landing-loop-index">03 · GENERATE</span>
+                <h3>生成 B 版本</h3>
+                <p>基于证据重组图片、卖点、模块和页面文案。</p>
+              </div>
+              <div class="landing-loop-arrow">→</div>
+              <div class="landing-loop-step step-4">
+                <span class="landing-loop-index">04 · VERIFY</span>
+                <h3>A/B 验证回流</h3>
+                <p>用真实 CVR 选择胜出版本，并进入下一轮。</p>
+              </div>
+            </div>
+
+            <div class="landing-proofline">
+              <div class="landing-evidence-panel">
+                <span class="landing-panel-kicker">EVIDENCE · 输入证据</span>
+                <div class="landing-evidence-list">
+                  <div class="landing-evidence-item">低星差评 <span>用户在抱怨什么</span></div>
+                  <div class="landing-evidence-item">ABA 搜索词 <span>用户真正关心什么</span></div>
+                  <div class="landing-evidence-item">行为回放 <span>用户在哪里流失</span></div>
+                </div>
+              </div>
+
+              <div class="landing-ab-panel">
+                <div class="landing-ab-header">
+                  <strong>同一批流量，验证两种页面表达</strong>
+                  <span>不是凭感觉改版，而是用实验做决定</span>
+                </div>
+                <div class="landing-mini-pages">
+                  <div class="landing-mini-page">
+                    <div class="landing-mini-page-head"><span>Version A · 原版</span><b>50% 流量</b></div>
+                    <div class="landing-mini-page-body">
+                      <div class="landing-mini-visual">通用产品图</div>
+                      <div class="landing-mini-copy"><i></i><i></i><i style="width: 64%;"></i><small>原有卖点与页面结构</small></div>
+                    </div>
+                  </div>
+                  <div class="landing-split-mark">A/B<br>分流</div>
+                  <div class="landing-mini-page optimized">
+                    <div class="landing-mini-page-head"><span>Version B · AI 优化</span><b>50% 流量</b></div>
+                    <div class="landing-mini-page-body">
+                      <div class="landing-mini-visual">痛点前置<br>证据化首图</div>
+                      <div class="landing-mini-copy"><i></i><i></i><i style="width: 72%;"></i><small>按行为证据重组卖点</small></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="landing-result-panel">
+                <span class="landing-panel-kicker">RESULT · 结果</span>
+                <strong>CVR ↑</strong>
+                <h3>胜出版本进入下一轮</h3>
+                <p>实验结果继续成为新的后验数据。</p>
+                <span class="landing-return-arrow">结果回流 ↻</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>方法框架｜用后验数据驱动页面持续进化</span>
+          <span>下一页：真实案例</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 14: ITERATION SPEED -->
+      <div class="slide iteration-slide" id="slide-14" data-slide-index="14">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">14</span>
+            <h2 class="slide-title">迭代速度的跃迁，来自把 Human 从执行 Loop 中解放出来</h2>
+          </div>
+          <span class="topic-tag">迭代速度</span>
+        </div>
+        <div class="slide-body full-width">
+          <div class="iteration-shift">
+            <div class="iteration-modes">
+              <div class="iteration-mode copilot">
+                <span class="iteration-mode-kicker">COPILOT · HUMAN IN THE LOOP</span>
+                <h3>人驱动每一轮，AI 只在被问时协助</h3>
+                <p class="iteration-mode-desc">每个环节都需要人发起、搬运和确认；AI 再聪明，循环仍然被人工交接速度限制。</p>
+                <div class="execution-chain" aria-label="Copilot 人工串行流程">
+                  <div class="loop-node human"><strong>Human</strong><span>发现问题</span></div>
+                  <div class="chain-arrow">→</div>
+                  <div class="loop-node"><strong>AI</strong><span>回答分析</span></div>
+                  <div class="chain-arrow">→</div>
+                  <div class="loop-node human"><strong>Human</strong><span>判断方案</span></div>
+                  <div class="chain-arrow">→</div>
+                  <div class="loop-node"><strong>后台</strong><span>人工配置</span></div>
+                  <div class="chain-arrow">→</div>
+                  <div class="loop-node human"><strong>Human</strong><span>等待复盘</span></div>
+                </div>
+                <div class="mode-conclusion">循环容易停在每一个“等人处理”的交接点</div>
+              </div>
+
+              <div class="iteration-transition">
+                <strong>→</strong>
+                <span>闭环升级</span>
+              </div>
+
+              <div class="iteration-mode autopilot">
+                <span class="iteration-mode-kicker">AUTOPILOT · HUMAN OUT OF EXECUTION LOOP</span>
+                <h3>Agent 持续运行，人在环外治理</h3>
+                <p class="iteration-mode-desc">Human 不再串起每一步，只负责目标、安全边界和例外审批；日常优化由 Agent 自动闭环。</p>
+                <div class="human-guardrail">
+                  <strong>Human</strong>
+                  <span>设目标 · 定规则 · 管预算 · 批例外</span>
+                </div>
+                <div class="agent-cycle" aria-label="Autopilot 持续迭代闭环">
+                  <div class="loop-node agent"><strong>感知</strong><span>持续取数</span></div>
+                  <div class="chain-arrow">→</div>
+                  <div class="loop-node agent"><strong>诊断</strong><span>识别机会</span></div>
+                  <div class="chain-arrow">→</div>
+                  <div class="loop-node agent"><strong>决策</strong><span>生成动作</span></div>
+                  <div class="chain-arrow">→</div>
+                  <div class="loop-node agent"><strong>执行</strong><span>按边界运行</span></div>
+                  <div class="chain-arrow">↻</div>
+                  <div class="loop-node agent"><strong>复盘</strong><span>结果回流</span></div>
+                </div>
+                <div class="mode-conclusion">循环不再等待人发起，系统可以持续迭代</div>
+              </div>
+            </div>
+
+            <div class="iteration-result">
+              <div><strong>迭代速度 = 循环频率 × 闭环完整度</strong><span>真正的跃迁不是单次分析更快，而是整个循环不再依赖人工串联。</span></div>
+              <div><strong>被动触发 → 持续运行</strong><span>从“人想起来才问”变成系统主动发现。</span></div>
+              <div><strong>逐步交接 → 自动闭环</strong><span>数据、判断、动作与复盘连续发生。</span></div>
+              <div><strong>人盯执行 → 人管边界</strong><span>Human 退出日常执行 Loop，保留治理权。</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>迭代速度 · Copilot → Autopilot</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 13: CASE 4: LANDING PAGE SELF EVOLUTION -->
+      <div class="slide" id="slide-13" data-slide-index="13">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">13</span>
+            <h2 class="slide-title">案例四：后验数据持续驱动落地页自进化</h2>
+          </div>
+          <span class="topic-tag">实战案例</span>
+        </div>
+        <div class="slide-body" style="display: flex; flex-direction: column; gap: 0.8rem; height: 100%; justify-content: space-between;">
+          <!-- Top Grid -->
+          <div style="display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 1.2rem; flex: 1; min-height: 0; margin-bottom: 0.5rem;">
+            <!-- Left Column: Background & Results -->
+            <div style="display: flex; flex-direction: column; gap: 0.8rem; height: 100%;">
+              <!-- Client Background Card -->
+              <div style="background: rgba(13, 27, 56, 0.6); border: 1px solid rgba(0, 229, 255, 0.15); border-left: 4px solid var(--accent-cyan); padding: 0.8rem 1.2rem; border-radius: 8px;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem;">
+                  <span>🛒</span> 客户背景
+                </h3>
+                <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">
+                  <strong>品类:</strong> DIY电动工具类<br>
+                  <strong>产品:</strong> DIY电动手工工具<br>
+                  <strong>场景:</strong> 跨境独立站购买转化率提升
+                </p>
+              </div>
+              <!-- Results Card -->
+              <div style="background: rgba(13, 27, 56, 0.6); border: 1px solid rgba(16, 185, 129, 0.2); border-left: 4px solid var(--accent-green); padding: 1rem 1.2rem; border-radius: 8px; flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--accent-green); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem;">
+                  <span>📈</span> 优化成果
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 0.8rem; align-items: center;">
+                  <div>
+                    <span style="font-size: 2rem; font-weight: 900; color: var(--accent-green);">+45%</span>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary);">CVR 相对提升</p>
+                  </div>
+                  <div>
+                    <span style="font-size: 1.45rem; font-weight: 800; color: #ffffff;">2.3% ➔ 3.3%</span>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary);">转化率绝对值变化</p>
+                  </div>
+                </div>
+                <div style="margin-top: 0.6rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
+                  🔄 <strong>20+ 版本</strong>: Agent 自动生成并持续迭代
+                </div>
+              </div>
+            </div>
+            <!-- Right Column: Methods & Screenshot -->
+            <div style="display: flex; flex-direction: column; gap: 0.8rem; height: 100%;">
+              <!-- Evidence Chain -->
+              <div style="background: rgba(13, 27, 56, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); padding: 0.65rem 0.9rem; border-radius: 8px;">
+                <h3 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.4rem;">
+                  🔎 完整闭环：看见 → 理解 → 生成 → 验证
+                </h3>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; text-align: left; font-size: 0.78rem;">
+                  <div style="background: rgba(0, 229, 255, 0.05); padding: 0.5rem 0.65rem; border-radius: 5px; border: 1px solid rgba(0, 229, 255, 0.2);">
+                    <div style="font-weight: 800; color: var(--accent-cyan);">1. Logreplay</div>
+                    <span style="color: var(--text-secondary);">复现滚动、停留、加购与退出过程</span>
+                  </div>
+                  <div style="background: rgba(99, 102, 241, 0.05); padding: 0.5rem 0.65rem; border-radius: 5px; border: 1px solid rgba(99, 102, 241, 0.2);">
+                    <div style="font-weight: 800; color: var(--accent-indigo);">2. AI总结</div>
+                    <span style="color: var(--text-secondary);">把完整会话压缩成可读的行为结论</span>
+                  </div>
+                  <div style="background: rgba(245, 158, 11, 0.05); padding: 0.5rem 0.65rem; border-radius: 5px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                    <div style="font-weight: 800; color: var(--accent-orange);">3. 生成 B 版本</div>
+                    <span style="color: var(--text-secondary);">按证据重组页面卖点、模块与文案</span>
+                  </div>
+                  <div style="background: rgba(16, 185, 129, 0.05); padding: 0.5rem 0.65rem; border-radius: 5px; border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <div style="font-weight: 800; color: var(--accent-green);">4. A/B 实验</div>
+                    <span style="color: var(--text-secondary);">分流验证，结果回流并持续迭代</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Screenshot Frame -->
+              <div style="flex: 1; min-height: 220px; max-height: 275px; background: #080f1e; border: 1px solid rgba(0,229,255,0.16); border-radius: 8px; overflow: hidden; display: flex; justify-content: center; align-items: center; position: relative;">
+                <img src="case_landing_page.png" alt="WakeQora 后验回放分析工作台" style="width: 100%; height: 100%; object-fit: contain;">
+              </div>
+            </div>
+          </div>
+          <!-- Bottom Banner -->
+          <div style="background: rgba(13, 27, 56, 0.8); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 6px; padding: 0.5rem 1.2rem; display: flex; align-items: center; gap: 0.8rem; font-size: 0.9rem; color: #ffffff;">
+            <span style="font-size: 1.1rem;">💡</span>
+            <span><strong>核心价值:</strong> Logreplay 还原行为 → AI 总结原因 → Agent 生成 B 版本 → A/B 验证并回流，让页面持续进化。</span>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>落地页持续进化</span>
+        </div>
+      </div>
+
+          <!-- SLIDE 15: SKILL ACCUMULATION -->
+      <div class="slide" id="slide-15" data-slide-index="15">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">15</span>
+            <h2 class="slide-title">企业真正要沉淀的不是Prompt，而是Skill</h2>
+          </div>
+          <span class="topic-tag">能力沉淀</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content">
+            <ul class="main-bullet-list">
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>Prompt 只是个人玩具</strong>
+                  随用随丢的聊天框提问无法形成企业核心的能力积淀。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>Skill 才是企业数字资产</strong>
+                  将优化 SOP、预算护栏和出价规则封装成 Skill，团队内部一键调用共享。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>让未来壁垒不再依赖人员多寡</strong>
+                  胜出的关键在于组织能否快速沉淀、复用和让 AI 工作流自动运行。
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-content">
+            <div class="pyramid-container">
+              <div class="pyramid-layer" style="width: 100%; background: var(--accent-cyan);">Autopilot (持续自动托管增长能力)</div>
+              <div class="pyramid-layer" style="width: 85%; background: rgba(0, 229, 255, 0.7); color: #fff;">Skill (团队共享的数字化资产)</div>
+              <div class="pyramid-layer" style="width: 70%; background: rgba(99, 102, 241, 0.6); color: #fff;">SOP (可复制的团队业务流程)</div>
+              <div class="pyramid-layer" style="width: 55%; background: rgba(13, 27, 56, 0.8); color: var(--text-secondary); border: 1px solid rgba(255,255,255,0.1);">Prompt (个人提效点对点提问)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>壁垒迁移</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 16: WAKEQORA POSITION -->
+      <div class="slide" id="slide-16" data-slide-index="16">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">16</span>
+            <h2 class="slide-title">WakeQora: 把跨境广告经验，变成可运行的AI工作台</h2>
+          </div>
+          <span class="topic-tag">产品定位</span>
+        </div>
+        <div class="slide-body">
+          <div class="text-content">
+            <ul class="main-bullet-list">
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>端到端业务流程连通</strong>
+                  贯穿取数、洞察、建议、审批、发布、复盘及知识固化的全流程。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>不是替代投手，而是给投手装上发动机</strong>
+                  将优秀投手的运营方法固化成系统能力，让人专心于策略与创意。
+                </div>
+              </li>
+              <li class="bullet-item">
+                <svg class="bullet-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+                <div>
+                  <strong>完全定制的组织进化系统</strong>
+                  通过自建的 Custom Skills，打造无法被竞品抄袭的业务闭环优势。
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-content">
+            <div class="hub-container">
+              <div class="hub-center">
+                <img src="ai_ads_assets/datawake_logo.png" alt="">
+                <span>WakeQora</span>
+              </div>
+              
+              <!-- Draw orbital path and icons -->
+              <svg width="320" height="320" style="position: absolute; top:0; left:0;">
+                <circle cx="160" cy="160" r="100" stroke="rgba(99, 102, 241, 0.2)" stroke-width="1" fill="none" />
+                <circle cx="160" cy="160" r="100" stroke="var(--accent-cyan)" stroke-width="2" stroke-dasharray="20 40 10 30" fill="none" />
+              </svg>
+              
+              <!-- 6 surrounding points representing values -->
+              <div class="fatigue-node" style="top: 10px; left: 122px; border-color: var(--accent-cyan);">取数</div>
+              <div class="fatigue-node" style="top: 70px; left: 235px; border-color: var(--accent-cyan);">洞察</div>
+              <div class="fatigue-node" style="top: 185px; left: 235px; border-color: var(--accent-cyan);">行动</div>
+              <div class="fatigue-node" style="top: 245px; left: 122px; border-color: var(--accent-cyan);">审批</div>
+              <div class="fatigue-node" style="top: 185px; left: 10px; border-color: var(--accent-cyan);">发布</div>
+              <div class="fatigue-node" style="top: 70px; left: 10px; border-color: var(--accent-cyan);">复盘</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>工作台总览</span>
+        </div>
+      </div>
+
+      <!-- SLIDE 17: WAKEQORA ARCHITECTURE -->
+      <div class="slide capability-slide" id="slide-17" data-slide-index="17">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">17</span>
+            <h2 class="slide-title">把 Codex 的通用智能，变成亚马逊运营的 AI 投手</h2>
+          </div>
+          <span class="topic-tag">能力架构</span>
+        </div>
+        <div class="slide-body full-width">
+          <div class="wake-architecture">
+            <div class="architecture-equation" aria-label="WakeQora 能力公式">
+              <div class="equation-term codex">
+                <span class="equation-kicker">通用智能体底座</span>
+                <strong>Codex</strong>
+                <small>理解、推理、计划、调用工具与执行</small>
+              </div>
+              <div class="equation-symbol">+</div>
+              <div class="equation-term amazon">
+                <span class="equation-kicker">亚马逊业务系统</span>
+                <strong>运营数据与方法</strong>
+                <small>数据、Skill、长期项目、知识与记忆</small>
+              </div>
+              <div class="equation-symbol result">→</div>
+              <div class="equation-term wakeqora">
+                <span class="equation-kicker">垂直运营智能体</span>
+                <div class="equation-brand-title">
+                  <img src="ai_ads_assets/datawake_logo.png" alt="">
+                  <strong>WakeQora</strong>
+                </div>
+                <small>理解账户、执行动作，并在长期运营中持续进化</small>
+              </div>
+            </div>
+
+            <div class="scene-expansion">
+              <div class="scene-expansion-header">
+                <strong>四层业务能力，把一次问答变成长期运营</strong>
+                <span>真实数据 → 标准动作 → 持续项目 → 专属记忆</span>
+              </div>
+              <div class="scene-layers">
+                <div class="scene-layer">
+                  <span class="scene-layer-index">01 · DATA</span>
+                  <h3>真实数据链路</h3>
+                  <p>连接广告、订单、Listing、库存与市场数据，让每个判断都有事实依据。</p>
+                  <span class="scene-layer-outcome">答案有依据</span>
+                </div>
+                <div class="scene-layer">
+                  <span class="scene-layer-index">02 · SKILL</span>
+                  <h3>场景化 Skill</h3>
+                  <p>把诊断、拓词、否词、调价与复盘方法，固化成可重复执行的动作。</p>
+                  <span class="scene-layer-outcome">经验可复用</span>
+                </div>
+                <div class="scene-layer">
+                  <span class="scene-layer-index">03 · PROJECT</span>
+                  <h3>长周期广告项目</h3>
+                  <p>持续维护目标、计划、动作和反馈，不因一次对话结束而丢失上下文。</p>
+                  <span class="scene-layer-outcome">任务能推进</span>
+                </div>
+                <div class="scene-layer">
+                  <span class="scene-layer-index">04 · MEMORY</span>
+                  <h3>专属知识与记忆</h3>
+                  <p>沉淀账户结构、历史决策与审批偏好，让系统越来越懂团队打法。</p>
+                  <span class="scene-layer-outcome">系统会进化</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="access-row" aria-label="WakeQora 三端使用方式">
+              <div class="access-intro">
+                <span>ONE CORE · THREE SURFACES</span>
+                <strong>同一大脑，三端交付</strong>
+              </div>
+              <div class="access-endpoint"><strong>Web 工作台</strong><span>完整运营、广告协同与审批</span></div>
+              <div class="access-endpoint"><strong>Codex 插件</strong><span>直接调用数据、Skill、项目与记忆</span></div>
+              <div class="access-endpoint"><strong>OA 端</strong><span>支持大卖团队的私有化与组织协同</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Codex 底座 × 亚马逊运营场景 × 三端交付</span>
+          <a class="brand-site-link" href="https://datawake.ai/" target="_blank" rel="noopener">datawake.ai ↗</a>
+        </div>
+      </div>
+
+      <!-- SLIDE 18: SAAS ANGEL CUSTOMER CTA -->
+      <div class="slide angel-close-slide" id="slide-18" data-slide-index="18">
+        <div class="slide-header">
+          <div class="slide-title-container">
+            <span class="slide-badge">18</span>
+            <span class="angel-kicker">WakeQora SaaS · Angel Co-creation Program</span>
+          </div>
+          <span class="topic-tag">天使客户招募</span>
+        </div>
+        <div class="slide-body full-width angel-close-body">
+          <div class="angel-message">
+            <h1 class="angel-title">招募 WakeQora SaaS<br><span>前 100 位</span> 天使客户</h1>
+            <p class="angel-subtitle">我们正在寻找愿意把真实业务带进 AI 工作流的跨境卖家，一起把 WakeQora 从“会回答”推进到“能长期运营、持续进化”。</p>
+
+            <div class="angel-benefits">
+              <div class="angel-benefit">
+                <span class="angel-benefit-index">01</span>
+                <div class="angel-benefit-copy">
+                  <strong>付费即赠 1 个月</strong>
+                  <span>成为天使客户后，赠送对应套餐 1 个月使用时长。</span>
+                </div>
+              </div>
+              <div class="angel-benefit">
+                <span class="angel-benefit-index">02</span>
+                <div class="angel-benefit-copy">
+                  <strong>每个 Bug 奖励 200 积分</strong>
+                  <span>每个经确认的有效线上 Bug，奖励 200 AI Credits。</span>
+                </div>
+              </div>
+              <div class="angel-benefit">
+                <span class="angel-benefit-index">03</span>
+                <div class="angel-benefit-copy">
+                  <strong>共创需求优先评估</strong>
+                  <span>真实业务需求进入需求池后，优先进入产品评估。</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="angel-cta-line"><span>扫码添加企业微信</span><b>备注“天使客户”</b><span>锁定共创名额</span></div>
+          </div>
+
+          <div class="angel-qr-panel">
+            <div class="angel-qr-heading"><strong>扫码联系 Summer</strong><span>企业微信</span></div>
+            <div class="angel-scarcity">仅限前 100 位正式付费 SaaS 客户</div>
+            <div class="angel-qr-window">
+              <img src="ai_ads_assets/wecom_summer_qr.jpg" alt="添加 Summer 企业微信二维码">
+            </div>
+            <div class="angel-qr-caption">Summer · 数能觉醒（深圳）科技有限公司<br>名额按首笔付费时间锁定</div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>天使客户计划不等于私有化定制；需求按产品方向、通用价值与实现成本综合评估。</span>
+          <span>感谢聆听 · 期待共创</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Navigation & Floating controls -->
+    <div class="controls-overlay">
+      <button class="nav-btn" id="prev-btn" title="上一页 (Left Arrow / Backspace)">◀</button>
+      <div class="progress-indicator"><span id="current-slide-num">1</span> / 18</div>
+      <button class="nav-btn" id="next-btn" title="下一页 (Right Arrow / Space)">▶</button>
+                  <select class="dropdown-select" id="slide-select">
+        <option value="1">1. 封面：AI广告工作流实战</option>
+        <option value="2">2. 讲者介绍：我一直在做同一件事</option>
+        <option value="3">3. 拐点已到：AI进入企业生产力场景</option>
+        <option value="4">4. 从广告增长瓶颈到 AI 流程重构</option>
+        <option value="5">5. 第一层，一句话取数</option>
+        <option value="6">6. 第二层，一句话洞察</option>
+        <option value="7">7. 第三层，一句话行动</option>
+        <option value="8">8. 案例一：AI直接把广告问题变成行动</option>
+        <option value="9">9. 案例二：AI + ABA 全量探索</option>
+        <option value="10">10. 素材壁垒：灵感资产</option>
+        <option value="11">11. 案例三：一座素材库，两种AI应用</option>
+        <option value="12">12. 落地页与Listing板块</option>
+        <option value="13">13. 案例四：后验数据驱动落地页自进化</option>
+        <option value="14">14. 迭代速度：Copilot 到 Autopilot</option>
+        <option value="15">15. 企业真正要沉淀的不是Prompt而是Skill</option>
+        <option value="16">16. WakeQora 的定位：把跨境经验变成AI工作台</option>
+        <option value="17">17. WakeQora 能力架构</option>
+        <option value="18">18. 招募100位SaaS天使客户</option>
+      </select>
+    </div>
+
+    <!-- Speaker Notes Toggle button -->
+    <button class="notes-toggle-trigger" id="toggle-notes-btn">
+      <span>📝</span> 讲者提示 (S 键)
+    </button>
+
+    <!-- Notes Drawer -->
+    <div class="notes-drawer" id="notes-drawer">
+      <div class="notes-header">
+        <div class="notes-title">讲者演讲提示 (Speaker Notes)</div>
+        <button class="close-notes-btn" id="close-notes-btn">✕</button>
+      </div>
+      <div class="notes-content" id="notes-content">
+        <!-- Will be populated dynamically by JS -->
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Speaker Notes Data
+            const speakerNotes = {
+      1: `<strong>【页1：封面】</strong><br><br>
+          <strong>主旨：</strong>引入主题，破冰并明确本次分享的核心价值。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>破冰开场：</b>向大家问好，介绍自己的身份，以及今天为什么来聊这个话题。大家都是做跨境的老手，每天睁眼闭眼可能都在关注 RoAS、点击率、ACoS，或者在催团队产出新素材。<br>
+          2. <b>痛点切入：</b>先抛出大家现在的共识——传统靠堆人手、拉表格、手动调广告的“人肉精戏化运营”时代已经见顶了。今天的分享不是泛泛而谈大模型写文案，而是实打实聊如何把 AI 真正落进跨境广告的工作流程中，完成从一句话取数到自动托管的跃迁。`,
+      2: `<strong>【页2：个人简介】</strong><br><br>
+          <strong>主旨：</strong>简单介绍分享人背景，建立听众信任感，展现专业性和团队实力。<br><br>
+          <strong>讲者提示：</strong><br>
+          简单介绍一下我自己。我毕业于中国人民大学，过去的工作经历一直围绕数据、广告和业务增长展开。在百度，我曾任百度营销研究院研究经理，主要从事搜索大数据分析和搜索广告研究，后来担任百度糯米O2O副总经理。在腾讯，我负责大数据平台，带领一百多人的团队，打造了腾讯内部最大的大数据分析套件，服务微信、QQ、王者荣耀等一百多个业务。现在，我和一群来自腾讯、阿里、Google的伙伴共同创立数能觉醒，希望把大厂的数据与AI能力真正带进跨境电商的经营和广告现场。`,
+      3: `<strong>【页3：拐点已到：AI 正在大面积进入企业生产力场景】</strong><br><br>
+          <strong>主旨：</strong>用企业真实付费增长证明 AI 已经越过能力演示阶段，并解释 Coding 突破为什么会泛化为商业生产力。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>先看商业信号：</b>Anthropic 的年化收入 run-rate 从 2024 年 12 月约 10 亿美元，增长到 2025 年底约 90 亿美元、2026 年 2 月 140 亿美元、4 月 300 亿美元、5 月 470 亿美元。17 个月约增长 47 倍。注意这是年化 run-rate，不是审计年收入。<br>
+          2. <b>再看技术突破：</b>最先兑现的场景是 Coding。Claude Code 正式发布后 6 个月就达到 10 亿美元 run-rate，说明企业不是为“聊天更聪明”付费，而是在为真实任务交付付费。<br>
+          3. <b>解释为什么能泛化：</b>代码提供编译、测试和运行结果，迫使 AI 在长任务里持续读取上下文、遵循指令、调用工具并纠正错误。错误和幻觉因此显著下降。这套“理解—计划—执行—验证”能力，随后自然迁移到广告、运营、研究、客服和数据分析。`,
+      4: `<strong>【页4：从广告增长瓶颈到 AI 流程重构】</strong><br><br>
+          <strong>主旨：</strong>用一页完成“问题—原因—解决方案”的过渡，点出迭代速度才是广告增长的核心瓶颈。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>先讲瓶颈：</b>广告增长 = 定向 × 素材 × 落地页 × 迭代速度。前三项大家都有很多工具，真正拉开差距的是：从发现问题到采取动作，究竟需要多久。<br>
+          2. <b>再讲断点：</b>传统流程慢在三个地方——数据获取慢、判断依赖个人、行动和复盘脱节。运营不是不努力，而是被导表、筛词、配置和复盘消耗了。<br>
+          3. <b>落到方案：</b>AI 不是替代投手，而是压缩从数据到动作的距离：一句话取数、生成洞察、形成行动方案，再由人审批把控预算与风险，最后把有效经验沉淀成可复用的 Skill。`,
+      5: `<strong>【页5：第一层：一句话取数】</strong><br><br>
+          <strong>主旨：</strong>展示零门槛、即时的数据获取能力，改变导表痛点。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>痛点对比：</b>大家回想一下，以前要找“过去 7 天哪些词浪费了没有订单”，需要去后台下载报告，在 Excel 筛选花费 > 0 且订单 = 0，再排序。多账号更痛苦。<br>
+          2. <b>功能切入：</b>在 AI 工作流时代，你只需要像聊天一样输入这句话，AI 就会自动通过 API 从 Amazon/Meta 后台拉取数据，并排定处理优先级。事实触手可及，不需要投手把时间浪费在 Excel 技巧上。`,
+      6: `<strong>【页6：第二层：一句话洞察】</strong><br><br>
+          <strong>主旨：</strong>强调 AI 能对事实做业务分类，生成有商业逻辑的洞察。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>洞察定义：</b>数据事实不等于洞察。如果只看到花费了 $120 没订单，这只是事实。AI 需要给出洞察：比如它是一个“浪费词”需要直接否定？还是它其实点击率很高只是转化差，说明“落地页承接有问题”？<br>
+          2. <b>象限管理：</b>AI 能够把成千上万条零散数据分类归纳到四个象限（浪费词、增长词、承接问题、预算错配），让运营一眼看清哪些地方在漏水，哪些地方有金矿。`,
+      7: `<strong>【页7：第三层：一句话行动】</strong><br><br>
+          <strong>主旨：</strong>展示 AI 能够把分析报告直接转为可执行的广告后台配置草稿。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>方案即动作：</b>只提供分析报告的 AI 都是花架子。真正好用的 AI 会把洞察直接变成可执行动作。AI 会自动生成否词清单、出价方案、预算调整草稿。<br>
+          2. <b>安全审批：</b>所有的动作不是黑盒执行的。AI 会生成审批单，列出这么做的理由和预估效果，投手只需要核对并点击“确认发布”，API 就会自动推送到广告前台。安全、可控、极速。`,
+      8: `<strong>【页8：案例一：AI直接把广告问题变成行动】</strong><br><br>
+          <strong>主旨：</strong>用一个完全脱敏的广告诊断案例，说明 AI 的价值不是再生成一份分析报告，而是把问题直接转成可审批、可执行、可回滚的动作。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>从问题开始：</b>运营只需要描述“花费上涨、转化下滑”，AI 会交叉广告表现、搜索词和转化数据，判断究竟是流量浪费、机会词没有被放大，还是页面承接不足。<br>
+          2. <b>强调行动输出：</b>AI 不停在“建议优化”这句话，而是直接生成否词、出价调整、预算迁移和新建精准广告结构等操作草案，每项动作都带证据、风险和预期影响。<br>
+          3. <b>强调人在回路：</b>人负责确认预算与风险边界，通过后再执行；执行结果回流到下一次诊断，形成从问题到行动再到复盘的闭环。`,
+      9: `<strong>【页9：案例二：AI + ABA，把每天 200 万行数据变成机会雷达】</strong><br><br>
+          <strong>主旨：</strong>说明 AI 如何把人工无法承载的海量 ABA 搜索词数据，变成可持续、低成本的选品与广告拓词探索过程。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>先讲规模：</b>ABA 每天新增超过 200 万行搜索词数据。人工和 Excel 不可能持续扫完整个市场，最多只能查询已经知道的关键词，因此大量未知机会天然不可见。<br>
+          2. <b>再讲 AI 的变化：</b>AI 可以持续做全量扫描、语义聚类、趋势与异常识别。它不是把单次查询做快，而是帮助团队发现“原本不知道要查什么”。<br>
+          3. <b>选品输出：</b>从需求增长、细分场景、功能组合和供给结构中整理值得验证的产品方向，把零散搜索表达聚合成机会假设。<br>
+          4. <b>广告拓词输出：</b>找出商品高度相关但账户尚未覆盖的搜索词，扩展长尾词、场景词与竞品关联表达，并按需求强度和相关性排定测试优先级。<br>
+          5. <b>强调低成本闭环：</b>每天自动扫描，人工只需快速校验，再用小预算验证；结果回流下一轮探索，让原本不可及的数据挖掘变成日常能力。`,
+      10: `<strong>【页10：生成不再稀缺，真正的素材壁垒是灵感资产】</strong><br><br>
+          <strong>主旨：</strong>提出素材板块的核心观点：AIGC 降低的是生成成本，真正决定创意上限的是企业拥有多大的灵感搜索空间。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>先讲供给爆炸：</b>未来每家公司都能一天生成几十条素材，所以“做得多”很快不再构成壁垒。没有优质参考和市场理解，生成得越多，平庸内容越多。<br>
+          2. <b>再讲新的稀缺：</b>真正稀缺的是一座广泛、持续更新、能被 AI 理解的素材库。它不仅保存视频，还要知道每条素材面向谁、用什么 Hook、怎么证明卖点、为什么持续在投。<br>
+          3. <b>落到复利：</b>单条素材会衰退，但素材库会复利。每次拉片、生成和投放结果都回流，下一轮 AI 才能更准确地洞察和生成。`,
+      11: `<strong>【页11：案例三：一座广泛素材库，两种 AI 应用】</strong><br><br>
+          <strong>主旨：</strong>展示广泛素材库的两种直接价值：一类用于理解和借鉴成功结构，另一类直接作为优秀灵感参考生成新素材。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>应用一，洞察型：</b>从 Meta 广告库、达人 UGC 和品牌历史素材中筛出长期在投、高相似样本，读取音轨与关键帧，拉片拆解 Hook、节奏、场景和证据。Dailyardpro 的 17 秒短片就被拆成 Hook、机制、场景、收益和 CTA，最终形成可测试的结构模板。<br>
+          2. <b>应用二，生成型：</b>不再从空白 Prompt 开始。直接选中一条优秀灵感素材，让 AI 抽取反常识 Hook、产品近景、场景切换、证据演示和 CTA 节奏，再替换为自己的产品、人群、场景和合规卖点，生成多个方向。<br>
+          3. <b>强调边界：</b>参考生成不是复制竞品画面或冒用卖点，而是把优秀素材转化为模型可理解的创意参照系，保留结构价值，替换品牌变量。`,
+      12: `<strong>【页12：落地页不是一次装修，而是持续实验系统】</strong><br><br>
+          <strong>主旨：</strong>先讲清落地页持续进化的方法框架，再在下一页用真实案例验证这套闭环。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>打破“一次装修”：</b>很多落地页或 Listing 做完就长期不动，但真实用户每天都在留下新的搜索、评价和行为信号。页面应该随着这些后验数据持续进化。<br>
+          2. <b>讲清四步闭环：</b>先读取低星差评、ABA 搜索词和行为回放，再定位转化阻力；Agent 据此生成 B 版本，最后通过 A/B 实验让真实 CVR 决定哪一版胜出。<br>
+          3. <b>承接下一页：</b>这一页只讲方法框架。下一页进入真实案例，看 Logreplay、AI 总结、版本生成和实验结果如何串成完整闭环。`,
+      13: `<strong>【页13：案例四：后验数据持续驱动落地页自进化】</strong><br><br>
+          <strong>主旨：</strong>完整展示“看见行为—理解原因—生成版本—实验验证”的四步闭环，而不是只停留在录屏分析。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>Logreplay 看见行为：</b>完整记录用户在商品页的滚动、停留、加购和退出过程，建立真实行为证据。<br>
+          2. <b>AI 总结理解原因：</b>把长会话压缩为可读的行为结论，帮助团队快速定位值得验证的转化阻力。<br>
+          3. <b>Agent 生成 B 版本：</b>基于行为证据重组页面卖点、模块和文案，不再凭感觉改版。<br>
+          4. <b>A/B 实验验证：</b>对新旧版本分流测试，结果回流下一轮优化；案例累计迭代 20 多个版本，CVR 从 2.3% 提升到 3.3%。`,
+      14: `<strong>【页14：迭代速度的跃迁，来自把 Human 从执行 Loop 中解放出来】</strong><br><br>
+          <strong>主旨：</strong>迭代速度的根本突破，不是让 AI 单次回答更快，而是从 Copilot 走向 Autopilot，让 Human 退出日常执行 Loop。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>先讲 Copilot 的瓶颈：</b>Copilot 模式下，人要发现问题、发起提问、搬运数据、判断方案、配置后台并等待复盘。AI 只优化其中一个环节，整个循环仍然被人工交接速度限制。<br>
+          2. <b>再讲 Autopilot 的变化：</b>Agent 持续完成感知、诊断、决策、执行和复盘，结果直接回流下一轮。循环不再等待人想起来才发起，因此才能持续运行。<br>
+          3. <b>解释 Human 从 Loop 中退出：</b>这里不是取消人的控制权，而是让人退出日常执行循环，只保留目标设定、预算与安全边界、规则制定和例外审批。<br>
+          4. <b>落到迭代速度：</b>真正的迭代速度取决于循环频率和闭环完整度。从被动触发到持续运行、从逐步交接到自动闭环，才是 Copilot 到 Autopilot 的本质跃迁。`,
+      15: `<strong>【页15：企业真正要沉淀的不是Prompt，而是Skill】</strong><br><br>
+          <strong>主旨：</strong>升华商业逻辑，指出 Skill 是未来跨境团队最核心的数字资产和壁垒。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>认知升级：</b>今天很多老板在给员工报 Prompt 培训班。但我想说，Prompt 只是个人玩具，是投手的个人效率工具。投手一离职，这个效率优势就没了。<br>
+          2. <b>Skill化转型：</b>我们要把团队的 SOP、优化逻辑、出价风控、优秀的素材逆向模板，统统封装成可复用、团队共享的 AI Skill，沉淀在 WakeQora 平台上。这样，团队的壁垒就从“依赖投手个人能力”变成了“依赖公司不断积累的 AI Skill 库”。`,
+      16: `<strong>【页16：WakeQora: 把跨境广告经验，变成可运行的AI工作台】</strong><br><br>
+          <strong>主旨：</strong>推出 WakeQora / Codex 产品定位，呼应核心目的。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>产品托出：</b>这就是为什么我们做 WakeQora。它是一个面向跨境电商运营的 AI 工作台。它把广告取数、洞察、出价建议、安全审批、API发布、复盘和知识沉淀全部串联在一个平台上。<br>
+          2. <b>核心价值：</b>我们不是要抢投手的工作，而是要把投手从无尽的表格和琐事里解放出来。让他们去研究更高级的选品策略和创意逻辑，而让优秀的经验在平台上 7x24 小时自动托管运行。`,
+      17: `<strong>【页17：WakeQora 能力架构】</strong><br><br>
+          <strong>主旨：</strong>说明 WakeQora 不是另一个通用聊天工具，而是把 Codex 的智能体能力与亚马逊真实运营场景结合，形成可长期工作的垂直运营系统。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>先讲公式：</b>Codex 提供通用的理解、推理、计划、工具调用和执行能力；WakeQora 在这个底座上加入亚马逊运营所需的业务上下文，才变成真正能长期工作的 AI 投手。<br>
+          2. <b>定制数据链路与查询 MCP：</b>按卖家的业务需要连接广告、订单、Listing、库存与市场数据，让 AI 能直接查询事实，而不是依赖人工导表。<br>
+          3. <b>场景化 Skill：</b>把广告诊断、出单词收割、浪费词否定、调价和复盘等方法固化成可重复执行的专业能力。<br>
+          4. <b>长周期广告项目：</b>每个广告项目持续保留目标、阶段、动作与结果，跨天、跨周推进，不会因为一次对话结束而丢失上下文。<br>
+          5. <b>专属知识与记忆：</b>持续沉淀账户结构、ASIN、关键词、历史决策和审批偏好，让系统越用越贴近团队自己的运营打法。<br>
+          6. <b>三端交付：</b>同一套能力可通过 Web 工作台、Codex 插件和 OA 端使用；针对大卖团队，OA 端支持私有化定制和组织协同。`,
+      18: `<strong>【页18：招募前 100 位 WakeQora SaaS 天使共创客户】</strong><br><br>
+          <strong>主旨：</strong>用明确权益和企业微信二维码完成现场行动号召，邀请真实跨境卖家加入首批 SaaS 共创。<br><br>
+          <strong>讲者提示：</strong><br>
+          1. <b>招募对象：</b>计划仅面向前 100 位正式付费 SaaS 客户，按首笔付费时间锁定名额。<br>
+          2. <b>三项权益：</b>成为天使客户后赠送对应套餐 1 个月；每个经确认的有效线上 Bug 奖励 200 AI Credits；真实业务需求进入需求池后优先评估。<br>
+          3. <b>现场行动：</b>请感兴趣的卖家扫描右侧企业微信二维码，添加 Summer，并备注“天使客户”，方便会后继续沟通。<br>
+          4. <b>边界说明：</b>天使客户计划不等于私有化定制，也不承诺所有需求必做；排期仍以产品方向、通用价值、技术成本和商业价值综合判断。`
+    };
+
+    let currentSlide = 1;
+    const totalSlides = 18;
+
+    const slides = document.querySelectorAll('.slide');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const slideNumSpan = document.getElementById('current-slide-num');
+    const slideSelect = document.getElementById('slide-select');
+    const notesDrawer = document.getElementById('notes-drawer');
+    const notesContent = document.getElementById('notes-content');
+    const toggleNotesBtn = document.getElementById('toggle-notes-btn');
+    const closeNotesBtn = document.getElementById('close-notes-btn');
+
+    function updateSlide(index) {
+      if (index < 1 || index > totalSlides) return;
+      
+      slides.forEach(slide => {
+        const slideIdx = parseInt(slide.getAttribute('data-slide-index'));
+        slide.classList.remove('active', 'prev');
+        if (slideIdx < index) {
+          slide.classList.add('prev');
+        }
+      });
+
+      const activeSlide = document.getElementById(`slide-${index}`);
+      if (activeSlide) {
+        activeSlide.classList.add('active');
+      }
+
+      currentSlide = index;
+      slideNumSpan.textContent = currentSlide;
+      slideSelect.value = currentSlide;
+      
+      // Update Speaker notes
+      notesContent.innerHTML = speakerNotes[currentSlide] || "暂无讲者提示。";
+
+      // Disable/Enable buttons
+      prevBtn.disabled = (currentSlide === 1);
+      nextBtn.disabled = (currentSlide === totalSlides);
+    }
+
+    // Event Listeners
+    prevBtn.addEventListener('click', () => {
+      updateSlide(currentSlide - 1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      updateSlide(currentSlide + 1);
+    });
+
+    slideSelect.addEventListener('change', (e) => {
+      updateSlide(parseInt(e.target.value));
+    });
+
+    // Keyboard controls
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        updateSlide(currentSlide + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
+        e.preventDefault();
+        updateSlide(currentSlide - 1);
+      } else if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        notesDrawer.classList.toggle('open');
+      }
+    });
+
+    // Notes Drawer
+    toggleNotesBtn.addEventListener('click', () => {
+      notesDrawer.classList.toggle('open');
+    });
+
+    closeNotesBtn.addEventListener('click', () => {
+      notesDrawer.classList.remove('open');
+    });
+
+    // Swipe Support for Mobile/Tablets
+    let startX = 0;
+    document.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+    }, false);
+
+    document.addEventListener('touchend', (e) => {
+      let endX = e.changedTouches[0].clientX;
+      let diff = startX - endX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) {
+          updateSlide(currentSlide + 1);
+        } else {
+          updateSlide(currentSlide - 1);
+        }
+      }
+    }, false);
+
+    // Initial load
+    updateSlide(1);
+  </script>
+</body>
+</html>
